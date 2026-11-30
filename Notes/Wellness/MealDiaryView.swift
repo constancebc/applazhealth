@@ -64,7 +64,7 @@ struct MealEntryView: View {
             TextField("What did you eat? Include portions", text: $description).padding(14).background(Color.white.opacity(0.7)).cornerRadius(12)
             Button { picker = true } label: { Label(photo == nil ? "Choose a food photo" : "Photo ready · under 20 KB", systemImage: "camera") }
             if let photo, let image = UIImage(data: photo) { Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 160).cornerRadius(12) }
-            Button { estimate() } label: { Label("Estimate meal · \(photo == nil ? 1 : 2) credits", systemImage: "sparkles") }.disabled(busy || (description.isEmpty && photo == nil))
+            Button { estimate() } label: { Label("Estimate meal", systemImage: "sparkles") }.disabled(busy || (description.isEmpty && photo == nil))
             if busy { HStack { Spacer(); AIThinkingOrb(); Spacer() } }
             if let error { Text(error).font(.footnote) }
             if !items.isEmpty { Text("Review your estimate").font(.headline) }

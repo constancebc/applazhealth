@@ -200,3 +200,9 @@ All note editors now use a three-choice Text / Checklist / Voice note selector. 
 Health/shared notes persist an optional noteKind while retaining compatibility with older isChecklist records. Regular notes persist a hidden HTML type marker alongside the stable audio scope. Switching modes preserves text, checklist items and recordings, and stops/saves an active recording before leaving Voice note. No storage, AI-credit or subscription rules change in this UI refinement. Simulator compilation passed.
 
 The native preview verified the complete three-choice selector with inline playback and Transcribe, and checked saved-type restoration plus preservation of text/items/audio scope across type changes. Add note uses the same three choices. Native sample image: DesignPreviews/voice-notes/note-types.png.
+
+## No visible credit pricing — build 1.0.18 (22)
+
+User-facing UI no longer displays credit costs, credit counts or credit terminology. Transcription is labeled Transcribe and meal estimation is labeled Estimate meal. Settings removes the credit balance and per-action cost explanation; subscription and sign-in copy use AI features without credit language. Limit notices refer to the AI limit and renewal period. Internal accounting, weekly allowances, storage, Apple prices and purchase behavior are unchanged. Do not add credit-cost labels to future app screens.
+
+Simulator compilation, 23 policy checks and ESLint passed. Live AI/subscription error text is updated through the existing Firebase endpoints.

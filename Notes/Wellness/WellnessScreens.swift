@@ -149,10 +149,10 @@ struct SubscriptionWelcomeView: View {
     }
     @State private var showPrivacy = false
     private var renewalText: String {
-        guard subscription.product != nil else { return "Apple will show the price and subscription terms before you confirm. Weekly AI credits are included." }
+        guard subscription.product != nil else { return "Apple will show the price and subscription terms before you confirm." }
         return subscription.eligibleTrial
-            ? "No charge today. After your free week, renews at \(subscription.price)/week unless canceled at least 24 hours before renewal. Manage or cancel in Apple Account settings. Weekly AI credits included."
-            : "Renews at \(subscription.price)/week unless canceled at least 24 hours before renewal. Manage or cancel in Apple Account settings. Weekly AI credits included."
+            ? "No charge today. After your free week, renews at \(subscription.price)/week unless canceled at least 24 hours before renewal. Manage or cancel in Apple Account settings."
+            : "Renews at \(subscription.price)/week unless canceled at least 24 hours before renewal. Manage or cancel in Apple Account settings."
     }
 }
 
@@ -251,9 +251,7 @@ struct SubscriptionSettingsView: View {
             WellnessNavigationBar(title: "Applaz Plus", back: close)
             ScrollView { VStack(alignment: .leading, spacing: 20) {
                 Text(subscription.hasAppleSubscription ? "Your Plus membership" : "Reach your goals with Plus").font(.title3)
-                Text("\(subscription.credits) of \(subscription.capacity) AI credits remaining")
                 if let end = subscription.periodEnd { Text("Current period ends \(end.formatted(date: .abbreviated, time: .omitted))").font(.footnote) }
-                Text("Chat, typed meals and insights use 1 credit. Photo meal estimates use 2. Credits renew with a verified billing period and do not roll over.").font(.subheadline)
                 Button(subscription.hasAppleSubscription ? "Manage subscription" : "Explore Plus") { if subscription.hasAppleSubscription { Task { await subscription.manage() } } else { showPaywall = true } }
                 Button("Restore purchases") { Task { await subscription.restore() } }
                 NavigationLink("AI privacy", destination: AIPrivacyView())

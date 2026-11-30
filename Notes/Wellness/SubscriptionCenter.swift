@@ -143,7 +143,7 @@ import Security
                 await accept(transaction, signed: result.jwsRepresentation)
                 await transaction.finish()
                 return Auth.auth().currentUser == nil || capacity > 0
-            case .pending: message = "Your purchase is pending approval. Credits unlock after it is verified."; return false
+            case .pending: message = "Your purchase is pending approval. AI features unlock after it is verified."; return false
             case .userCancelled: return false
             @unknown default: message = "Apple couldn’t complete this request. Please try again."; return false
             }
@@ -156,7 +156,7 @@ import Security
         }
         hasAppleSubscription = true; signedTransaction = signed
         if Auth.auth().currentUser != nil { await syncEntitlement(signed) }
-        else { message = "Subscription confirmed. Sign in to activate your AI credits and save your notebooks." }
+        else { message = "Subscription confirmed. Sign in to use AI and save your notebooks." }
     }
     func refresh() async {
         var found = false
@@ -232,7 +232,7 @@ import Security
         return result
     }
     func ask(question: String, context: String, image: Data? = nil, meal: Bool = false, metrics: [AIMetric] = [], structured: Bool = false, expectedUID: String? = nil) async throws -> [String: Any] {
-        guard let owner = Auth.auth().currentUser?.uid else { throw WellnessAPI.failure("Sign in to use your AI credits.") }
+        guard let owner = Auth.auth().currentUser?.uid else { throw WellnessAPI.failure("Sign in to use AI.") }
         if let expectedUID, expectedUID != owner { throw WellnessAPI.failure("Your account changed. Reopen this chat.") }
         guard hasAppleSubscription else { throw WellnessAPI.failure("Applaz Plus includes AI chat, insights and meal estimates. Subscribe or restore a purchase to continue.") }
         try await ensureAIConsent(for: owner)

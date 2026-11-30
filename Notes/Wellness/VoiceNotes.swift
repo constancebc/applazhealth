@@ -247,7 +247,7 @@ struct VoiceNotesView: View {
                         Text(transcript).font(.system(size: 14)).foregroundColor(.black).textSelection(.enabled)
                         if onTranscript != nil { Button("Review & add to note") { reviewedText = transcript; reviewing = true }.font(.system(size: 13)) }
                     } else {
-                        Button { Task { await controller.transcribe(record) } } label: { Label("Transcribe · \(2 * Int(ceil(record.duration / 60))) credits", systemImage: "sparkles") }.font(.system(size: 13)).disabled(controller.working || controller.recording)
+                        Button { Task { await controller.transcribe(record) } } label: { Label("Transcribe", systemImage: "sparkles") }.font(.system(size: 13)).disabled(controller.working || controller.recording)
                     }
                 }.wellnessCard()
             }

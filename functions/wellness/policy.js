@@ -14,7 +14,7 @@ function verifiedPeriod(transaction, now = Date.now()) {
 function renewWallet(wallet, period, uid) {
   if (wallet && wallet.uid !== uid) fail("This purchase is linked to another Applaz account.");
   if (wallet && wallet.transactionID === period.transactionID) return {...wallet, expiresAt: period.expiresAt};
-  if (wallet && wallet.purchaseDate > period.purchaseDate) fail("An older transaction cannot reset credits.");
+  if (wallet && wallet.purchaseDate > period.purchaseDate) fail("Restore your current subscription to continue.");
   // Accelerated sandbox renewals must not create unlimited real API spending.
   const spentSandbox = wallet?.sandboxSpent || 0;
   return {uid, ...period, remaining: period.environment === "Sandbox" ? Math.max(0, Math.min(period.capacity, 10 - spentSandbox)) : period.capacity,
@@ -22,7 +22,7 @@ function renewWallet(wallet, period, uid) {
 }
 function reserve(wallet, cost, now = Date.now()) {
   if (!wallet || wallet.expiresAt <= now) fail("Your subscription has expired. Restore or renew to continue.");
-  if (wallet.remaining < cost) fail("You’ve used this period’s AI credits. They renew with your next verified billing period.");
+  if (wallet.remaining < cost) fail("You’ve reached your AI limit for this period. Access renews with your next billing period.");
   return {...wallet, remaining: wallet.remaining - cost,
     sandboxSpent: (wallet.sandboxSpent || 0) + (wallet.environment === "Sandbox" ? cost : 0)};
 }
