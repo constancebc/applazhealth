@@ -192,16 +192,18 @@ exports.collaborationEdit = endpoint(async (data, uid) => {
     // Keep photos separate from text capacity, using the owner's existing photo allowance.
     if (ownerDocument) {
       const candidate = {notebooks: [...ownerDocument.notebooks.filter(n => n.id !== meta.sourceID), {...notebook, id: meta.sourceID}], meals: ownerDocument.meals};
-      const accepted = storage.photoCapacity(candidate, ownerDocument);
+      const accepted = storage.photoCapacity(candidate, ownerDocument, Math.max(0, 1000000 - (ownerMeta.voiceBytes || 0) - (ownerMeta.uploadedPhotoBytes || 0) - (ownerMeta.legacyPhotoBytes || 0)));
       photoStorageFull = accepted.photoStorageFull;
       notebook = accepted.document.notebooks.find(n => n.id === meta.sourceID);
       writeState(tx, ownerRef, ownerMeta, accepted.document);
+      tx.set(ownerRef, {photoBytes: accepted.photoBytes}, {merge: true});
       tx.set(ownerRef, {publicPending: {...(ownerMeta.publicPending || {}), [meta.sourceID]: notebook.updatedAt}}, {merge: true});
     }
     writeState(tx, ref, meta, notebook);
     tx.set(ref, {revision: meta.revision + 1, updatedAt: Date.now(), name: notebook.name}, {merge: true});
     return {notebook, meta, photoStorageFull};
   });
+  if (data.deleteNoteID && result.meta.kind === "health") await require("../wellness").deleteScopedVoices(result.meta.owner, ["health:" + result.meta.sourceID + ":" + data.deleteNoteID]);
   if (result.meta.kind === "legacy") {
     const source = admin.database().ref("Users/" + result.meta.owner + "/Notes/" + result.meta.sourceID);
     if (data.deleteNoteID) await source.child(key(data.deleteNoteID)).remove();
@@ -223,6 +225,7 @@ exports.collaborationDelete = endpoint(async (data, uid) => {
     }
     tx.set(ref, {deleted: true, updatedAt: Date.now()}, {merge: true}); return meta;
   });
+  if (meta.kind === "health") await require("../wellness").deleteScopedVoices(uid, ["health:" + meta.sourceID + ":"]);
   if (meta.kind === "legacy") await admin.database().ref("Users/" + uid + "/Notes/" + meta.sourceID).remove();
   return {deleted: true};
 });

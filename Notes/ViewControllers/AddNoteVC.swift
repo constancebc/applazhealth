@@ -7,6 +7,7 @@
 //
 
 import UIKit
+import SwiftUI
 import RichEditorView
 import AudioUnit
 import Toast_Swift
@@ -107,6 +108,7 @@ class AddNoteVC: UIViewController, UITextFieldDelegate, UIPickerViewDelegate, UI
     private var lastDraftData: Data?
     private var didPrepareDraft = false
     private var didSubmitNote = false
+    private var lastPhotoHTML = ""
 
     deinit {
         draftTimer?.invalidate()
@@ -247,6 +249,15 @@ class AddNoteVC: UIViewController, UITextFieldDelegate, UIPickerViewDelegate, UI
         self.btnSaveNote.configuration = saveStyle
         self.btnSaveNote.tintColor = ApplazAppearance.accent
         self.btnSaveNote.accessibilityLabel = "Save Note"
+        let voiceButton = UIButton(type: .system)
+        voiceButton.setImage(UIImage(systemName: "mic", withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .regular)), for: .normal)
+        voiceButton.tintColor = ApplazAppearance.ink; voiceButton.accessibilityLabel = "Voice notes"
+        voiceButton.addTarget(self, action: #selector(openVoiceNotes), for: .touchUpInside)
+        if let container = btnSaveNote.superview {
+            container.addSubview(voiceButton); voiceButton.translatesAutoresizingMaskIntoConstraints = false
+            NSLayoutConstraint.activate([voiceButton.trailingAnchor.constraint(equalTo: btnSaveNote.leadingAnchor, constant: -4), voiceButton.centerYAnchor.constraint(equalTo: btnSaveNote.centerYAnchor), voiceButton.widthAnchor.constraint(equalToConstant: 40), voiceButton.heightAnchor.constraint(equalToConstant: 44)])
+        }
+
         camereBtn = RichEditorOptionItem(image: UIImage(systemName: "camera"), title: "") { [weak self] toolbar in
             self?.openPhotos()
             return
@@ -344,6 +355,18 @@ class AddNoteVC: UIViewController, UITextFieldDelegate, UIPickerViewDelegate, UI
             editorView.topAnchor.constraint(equalTo: noteLayoutControl.bottomAnchor, constant: 12), editorView.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 18), editorView.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -18), editorView.heightAnchor.constraint(equalToConstant: 300),
             panel.view.topAnchor.constraint(equalTo: editorView.bottomAnchor, constant: 16), panel.view.leadingAnchor.constraint(equalTo: container.leadingAnchor), panel.view.trailingAnchor.constraint(equalTo: container.trailingAnchor), height, panel.view.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -18)
         ])
+    }
+    @objc private func openVoiceNotes() {
+        view.endEditing(true)
+        let html = editorView.html
+        let scope = VoiceScope.existing(in: html) ?? "voice-" + UUID().uuidString
+        if VoiceScope.existing(in: html) == nil { editorView.html = html + VoiceScope.marker(scope); strDescription = editorView.html; autosaveDraft() }
+        let screen = VoiceNotesView(scope: scope) { [weak self] transcript in
+            guard let self else { return }
+            self.editorView.html += "<p>" + VoiceScope.escaped(transcript) + "</p>"
+            self.strDescription = self.editorView.html; self.autosaveDraft()
+        }
+        present(UIHostingController(rootView: NavigationView { ZStack { WellnessBackground(); ScrollView { screen.padding(20) } }.navigationTitle("Voice notes").navigationBarTitleDisplayMode(.inline) }), animated: true)
     }
     @objc private func changeNoteLayout() {
         let checklist = noteLayoutControl.selectedSegmentIndex == 1
@@ -1059,6 +1082,10 @@ extension AddNoteVC: RichEditorDelegate {
     }
     
     func richEditor(_ editor: RichEditorView, contentDidChange content: String) {
+        let removed = Set(lastPhotoHTML.components(separatedBy: "\"").filter { $0.hasPrefix("https://firebasestorage.googleapis.com/") }).subtracting(Set(content.components(separatedBy: "\"")))
+        lastPhotoHTML = content
+        if let uid = Auth.auth().currentUser?.uid { for url in removed { Task { _ = try? await WellnessAPI.call("mediaPhotoRelease", ["url": url], expectedUID: uid) } } }
+
         self.strDescription = content.removeNull()
     }
     func richEditorTookFocus(_ editor: RichEditorView) {

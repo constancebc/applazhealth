@@ -3,6 +3,6 @@ module.exports = {
   env: {node: true, es2022: true},
   parserOptions: {ecmaVersion: 2022},
   extends: ["eslint:recommended"],
-  globals: {fetch: "readonly", AbortSignal: "readonly"},
+  globals: {fetch: "readonly", AbortSignal: "readonly", FormData: "readonly", Blob: "readonly"},
   rules: {"no-unused-vars": ["error", {argsIgnorePattern: "^_", caughtErrors: "none"}]},
 };

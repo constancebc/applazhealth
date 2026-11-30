@@ -200,7 +200,7 @@ struct ApplazBubbleButtonStyle: ButtonStyle {
     static func recovered(_ key: String) { shown.remove(key) }
     static func report(_ error: Error, key: String, savedLocally: Bool) {
         let reason = error.localizedDescription
-        let limited = reason.localizedCaseInsensitiveContains("photo storage is full")
+        let limited = reason.localizedCaseInsensitiveContains("photo storage is full") || reason.localizedCaseInsensitiveContains("media storage is full")
         guard limited, !shown.contains(key) else { return }
         present(key: key, reason: reason, savedLocally: savedLocally)
     }
@@ -230,7 +230,7 @@ struct PhotoStoragePopup: View {
             Color.black.opacity(0.16).ignoresSafeArea()
                 .onTapGesture { presentation.wrappedValue.dismiss() }
             VStack(spacing: 20) {
-                Text("Your notes are still syncing. Your photo storage is full. Delete a few photos to make room for more.")
+                Text("Your notes are still syncing. Your photo and voice storage is full. Delete a few photos or voice notes to make room for more.")
                     .font(.system(size: 17, weight: .medium))
                     .foregroundColor(.black).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)

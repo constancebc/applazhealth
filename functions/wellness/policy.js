@@ -124,7 +124,7 @@ function publicNotebook(notebook) {
 module.exports.publicNotebook = publicNotebook;
 
 // Photo capacity never prevents text/checklist updates from being stored.
-function photoCapacity(document, prior = {}, limit = 500000) {
+function photoCapacity(document, prior = {}, limit = 1000000) {
   const result = JSON.parse(JSON.stringify(document));
   const old = new Map();
   for (const n of prior.notebooks || []) for (const note of n.notes || []) {

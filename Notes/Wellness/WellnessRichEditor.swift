@@ -49,9 +49,9 @@ struct WellnessNotePhotos: View {
             if let error { Text(error).font(.caption) }
         }.sheet(isPresented: $picker) { MealPhotoPicker { image in
             guard let data = ApplazImagePayload.jpeg(from: image) else { error = "This photo couldn’t be prepared. Please choose another."; return }
-            let used = store.notebooks.flatMap { $0.notes }.flatMap { $0.attachments ?? [] }.reduce(0) { $0 + (Data(base64Encoded: $1)?.count ?? 0) }
-            guard used + data.count <= 500_000 else {
-                CloudSaveWarning.report(WellnessAPI.failure("Photo storage is full."), key: "photo-picker", savedLocally: true)
+            VoiceLibrary.shared.activate()
+            guard data.count <= VoiceLibrary.shared.availableBytes else {
+                CloudSaveWarning.report(WellnessAPI.failure("Media storage is full."), key: "photo-picker", savedLocally: true)
                 return
             }
             CloudSaveWarning.recovered("photo-picker")

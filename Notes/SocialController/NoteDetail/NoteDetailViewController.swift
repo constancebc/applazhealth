@@ -1,4 +1,5 @@
 import UIKit
+import SwiftUI
 import FirebaseDatabase
 import FirebaseAuth
 import SDWebImage
@@ -20,6 +21,7 @@ class NoteDetailViewController: UIViewController {
     private let commentButton = UIButton(type: .system)
     private let copyButton = UIButton(type: .system)
     private let askButton = UIButton(type: .system)
+    private let voiceButton = UIButton(type: .system)
     private var inlineAI: AIInlinePanelController?
     private var inlineAIHeight: NSLayoutConstraint?
     private let commentRows = UIStackView()
@@ -90,6 +92,11 @@ class NoteDetailViewController: UIViewController {
         descriptionLabel.numberOfLines = 0
         content.addArrangedSubview(titleLabel)
         content.addArrangedSubview(descriptionLabel)
+        voiceButton.setTitle("Voice notes", for: .normal); voiceButton.setImage(UIImage(systemName: "waveform"), for: .normal)
+        voiceButton.tintColor = ApplazAppearance.accent; voiceButton.titleLabel?.font = ApplazAppearance.font(15)
+        voiceButton.addTarget(self, action: #selector(openVoiceNotes), for: .touchUpInside)
+        voiceButton.isHidden = true; content.addArrangedSubview(voiceButton)
+
         for button in [likeButton, commentButton] {
             button.tintColor = ApplazAppearance.accent
             button.titleLabel?.font = ApplazAppearance.font(16, weight: .medium)
@@ -154,6 +161,11 @@ class NoteDetailViewController: UIViewController {
         }
     }
 
+    @objc private func openVoiceNotes() {
+        guard let note, let owner = note.user_id, let scope = VoiceScope.forNote(note) else { return }
+        let screen = VoiceNotesView(scope: scope, owner: owner, category: note.parentCategoryKey, noteID: note.noteKey, canRecord: false)
+        present(UIHostingController(rootView: NavigationView { ZStack { WellnessBackground(); ScrollView { screen.padding(20) } }.navigationTitle("Voice notes").navigationBarTitleDisplayMode(.inline) }), animated: true)
+    }
     private func observeNote() {
         guard noteObserver == nil, let note, let owner = note.user_id, let category = note.parentCategoryKey, let key = note.noteKey else { return }
         let reference = Database.database().reference().child("Users").child(owner).child("Notes").child(category).child(key)
@@ -193,6 +205,7 @@ class NoteDetailViewController: UIViewController {
         }
         usernameLabel.text = note.nameUser
         titleLabel.text = note.noteTitleName
+        voiceButton.isHidden = VoiceScope.forNote(note) == nil
         descriptionLabel.attributedText = note.noteDescriptionText?.setAttributetext(fontsize: 17, fontName: "AvenirNext-Regular")
         profileImageView.sd_setImage(with: URL(string: note.photo ?? ""), placeholderImage: UIImage(named: kDefaultProfilePhoto))
         likeButton.setTitle("  \(note.isLiked ? "Liked" : "Like") · \(note.likeCount)", for: .normal)

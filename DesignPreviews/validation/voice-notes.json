@@ -1,0 +1,16 @@
+{
+  "version": "1.0.18",
+  "build": 20,
+  "sharedPhotoAndVoiceBytes": 1000000,
+  "transcriptionModel": "gpt-transcribe",
+  "creditsPerStartedMinute": 2,
+  "simulatorBuild": "passed",
+  "policyTests": 23,
+  "lint": "passed",
+  "emulatorIntegration": "passed",
+  "collaborationRegression": "passed",
+  "realProviderSyntheticAudioHTTPStatus": 200,
+  "physicalMicrophoneCaptureTested": false,
+  "userAudioUsedInTests": false,
+  "nativeScreenshotsUpdated": false
+}

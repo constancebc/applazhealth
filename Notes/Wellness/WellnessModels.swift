@@ -285,8 +285,8 @@ enum WellnessTemplate: String, CaseIterable, Identifiable {
                 }
                 document = merged; refreshStarterGuides(); persistLocal()
                 if response["photoStorageFull"] as? Bool == true {
-                    syncMessage = "Your notes are still syncing. Your photo storage is full. Delete a few photos to make room for more."
-                    CloudSaveWarning.report(WellnessAPI.failure("Photo storage is full."), key: "photos:" + owner, savedLocally: localSaveSucceeded)
+                    syncMessage = "Your notes are still syncing. Your photo and voice storage is full. Delete a few photos or voice notes to make room for more."
+                    CloudSaveWarning.report(WellnessAPI.failure("Media storage is full."), key: "photos:" + owner, savedLocally: localSaveSucceeded)
                 } else { CloudSaveWarning.recovered("photos:" + owner) }
             }
         } catch { if token == generation {
@@ -325,7 +325,7 @@ enum WellnessAPI {
     static let baseURL = "https://us-central1-applaz-32772.cloudfunctions.net/"
     static func call(_ endpoint: String, _ payload: [String: Any], expectedUID: String? = nil) async throws -> [String: Any] {
         var token: String?
-        if endpoint != "wellnessStatus" {
+        if endpoint != "wellnessStatus" && !(["voiceList", "voiceDownload"].contains(endpoint) && Auth.auth().currentUser == nil) {
         guard let user = Auth.auth().currentUser else { throw failure("Sign in to save across devices or use AI.") }
         if let expectedUID, user.uid != expectedUID { throw failure("Your account changed. Reopen this screen to continue.") }
         token = try await withCheckedThrowingContinuation { (c: CheckedContinuation<String, Error>) in user.getIDToken { token, error in

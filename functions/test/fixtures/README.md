@@ -1,0 +1,1 @@
+synthetic-tone.m4a is a one-second 440 Hz synthetic tone, generated locally with Apple AVAudioFile at 16 kHz mono AAC. It contains no microphone recording or user content. It tests real M4A sample tables and encrypted storage; OpenAI is mocked in emulator integration checks.

@@ -125,25 +125,18 @@ enum ApplazImageUploader {
             finish(.failure(NSError(domain: "ApplazImage", code: 1, userInfo: [NSLocalizedDescriptionKey: "The image couldn't be converted to a JPEG under 20 KB."])))
             return
         }
-        guard let app = FirebaseApp.app(), Auth.auth(app: app).currentUser != nil,
+        guard let app = FirebaseApp.app(), let currentUser = Auth.auth(app: app).currentUser,
               let bucket = app.options.storageBucket, !bucket.isEmpty else {
             finish(.failure(NSError(domain: "ApplazImage", code: 2, userInfo: [NSLocalizedDescriptionKey: "Sign in to upload an image."])))
             return
         }
-        let reference = Storage.storage(app: app).reference().child(path)
-        let metadata = StorageMetadata()
-        metadata.contentType = "image/jpeg"
-        metadata.cacheControl = "no-cache, max-age=0"
-        reference.putData(data, metadata: metadata) { _, error in
-            if let error { finish(.failure(error)); return }
-            reference.downloadURL { url, error in
-                if let error { finish(.failure(error)); return }
-                guard let url, url.scheme == "https" else {
-                    finish(.failure(NSError(domain: "ApplazImage", code: 3, userInfo: [NSLocalizedDescriptionKey: "Firebase didn't return an image URL."])))
-                    return
-                }
+        let uid = currentUser.uid
+        Task { @MainActor in
+            do {
+                let result = try await WellnessAPI.call("mediaPhotoUpload", ["id": UUID().uuidString, "image": data.base64EncodedString(), "profile": path.hasPrefix(uid + "-")], expectedUID: uid)
+                guard Auth.auth().currentUser?.uid == uid, let value = result["url"] as? String, let url = URL(string: value), url.scheme == "https" else { throw WellnessAPI.failure("The photo couldn’t be saved. Please try again.") }
                 finish(.success(url))
-            }
+            } catch { finish(.failure(error)) }
         }
     }
 }

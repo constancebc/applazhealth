@@ -230,7 +230,7 @@ struct AIPrivacyView: View {
     var body: some View {
         ScrollView { VStack(alignment: .leading, spacing: 20) {
             Text("Your notebooks, your choice").font(.title3)
-            Text("AI requests send your questions, relevant notebook content and routine history, and any meal descriptions or photos you choose to OpenAI. Applaz asks permission before your first request.")
+            Text("AI requests send your questions, relevant notebook content and routine history, and any meal descriptions, photos or voice recordings you choose to OpenAI. Applaz asks permission before your first request.")
             Text("You can delete saved conversations in Your chats. AI answers and calorie estimates can be inaccurate; review them before using them.")
             if subscription.aiConsent {
                 Button("Turn off AI sharing") { Task { do { try await subscription.consent(false) } catch { self.error = error.localizedDescription } } }
@@ -470,6 +470,11 @@ struct WellnessNoteEditor: View {
                 }
             }.wellnessCard()
             WellnessNotePhotos(notebookID: notebookID, noteID: noteID)
+            VoiceNotesView(scope: "health:\(notebookID):\(noteID)") { transcript in
+                if note?.isChecklist == true || note?.recurrence == "weekly" { text += (text.isEmpty ? "" : "\n") + transcript; save() }
+                else { mutate { let html = $0.richHTML ?? VoiceScope.escaped($0.body); $0.body += ($0.body.isEmpty ? "" : "\n") + transcript; $0.richHTML = html + "<p>" + VoiceScope.escaped(transcript) + "</p>" } }
+            }
+
             if note?.recurrence == "weekly" {
                 TextField("My next small step", text: Binding(get: { note?.nextSteps?[WellnessDate.week(date)] ?? "" }, set: { value in mutate { var steps = $0.nextSteps ?? [:]; steps[WellnessDate.week(date)] = value; $0.nextSteps = steps } })).padding(12).background(Color.white.opacity(0.6)).cornerRadius(12)
             }

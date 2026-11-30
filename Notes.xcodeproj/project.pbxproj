@@ -150,6 +150,7 @@
 		D29654A2C1B445CF9480502C /* Notes/Wellness/MealDiaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74848677C066486E99929A5B /* Notes/Wellness/MealDiaryView.swift */; };
 		E7BCD447FF484C648E087B47 /* Notes/Wellness/WellnessRichEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4380AD875A44DF187700C05 /* Notes/Wellness/WellnessRichEditor.swift */; };
 		FCCC9C9F228E4F158D2700DE /* Notes/Wellness/WellnessOnboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = D86CEA98785C4D7CA7AC113D /* Notes/Wellness/WellnessOnboarding.swift */; };
+		A836273D0000000000000021 /* VoiceNotes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A836273D0000000000000020 /* VoiceNotes.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -318,6 +319,7 @@
 		D86CEA98785C4D7CA7AC113D /* Notes/Wellness/WellnessOnboarding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notes/Wellness/WellnessOnboarding.swift; sourceTree = SOURCE_ROOT; };
 		DF261EABB02ED3151D67B7A3 /* Pods-Notes.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Notes.debug.xcconfig"; path = "Target Support Files/Pods-Notes/Pods-Notes.debug.xcconfig"; sourceTree = "<group>"; };
 		F4380AD875A44DF187700C05 /* Notes/Wellness/WellnessRichEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notes/Wellness/WellnessRichEditor.swift; sourceTree = SOURCE_ROOT; };
+		A836273D0000000000000020 /* VoiceNotes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notes/Wellness/VoiceNotes.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -493,6 +495,7 @@
 			isa = PBXGroup;
 			children = (
 				F4380AD875A44DF187700C05 /* Notes/Wellness/WellnessRichEditor.swift */,
+				A836273D0000000000000020 /* VoiceNotes.swift */,
 				40415E10A9284E2FBBBB918E /* Notes/Wellness/AIWorkspace.swift */,
 				D86CEA98785C4D7CA7AC113D /* Notes/Wellness/WellnessOnboarding.swift */,
 				248110FEB48E4E08A96EBF70 /* Notes/Wellness/WellnessScreens.swift */,
@@ -1086,6 +1089,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				E7BCD447FF484C648E087B47 /* Notes/Wellness/WellnessRichEditor.swift in Sources */,
+				A836273D0000000000000021 /* VoiceNotes.swift in Sources */,
 				2FFCFC23228D462BA8DD7CC7 /* Notes/Wellness/AIWorkspace.swift in Sources */,
 				FCCC9C9F228E4F158D2700DE /* Notes/Wellness/WellnessOnboarding.swift in Sources */,
 				863770AA7850424090EA84A0 /* Notes/Wellness/WellnessScreens.swift in Sources */,
@@ -1232,7 +1236,7 @@
 				CODE_SIGN_ENTITLEMENTS = Whirlpost.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 20;
 				DEVELOPMENT_TEAM = ZT2T7RXXRZ;
 				EXCLUDED_ARCHS = "";
 				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = arm64;
@@ -1244,7 +1248,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.17;
+				MARKETING_VERSION = 1.0.18;
 				ONLY_ACTIVE_ARCH = YES;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
@@ -1374,7 +1378,7 @@
 				CODE_SIGN_ENTITLEMENTS = Whirlpost.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 20;
 				DEVELOPMENT_TEAM = ZT2T7RXXRZ;
 				EXCLUDED_ARCHS = "";
 				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = arm64;
@@ -1386,7 +1390,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.17;
+				MARKETING_VERSION = 1.0.18;
 				ONLY_ACTIVE_ARCH = NO;
 				OTHER_LDFLAGS = (
 					"$(inherited)",

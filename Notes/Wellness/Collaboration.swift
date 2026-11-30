@@ -329,12 +329,24 @@ struct CollaborativeNoteEditor: View {
                 if let data = Data(base64Encoded: photo), let image = UIImage(data: data) { Image(uiImage: image).resizable().scaledToFill().frame(width: 110, height: 110).clipped().cornerRadius(12).contextMenu { Button("Remove photo", role: .destructive) { note.attachments?.remove(at: index) } } }
             } } }
             Button { photoPicker = true } label: { Label("Add photo", systemImage: "photo") }
+            if let shared = CollaborationStore.shared.notebooks.first(where: { $0.id == notebookID }) {
+                VoiceNotesView(scope: shared.kind == "health" ? "health:\(shared.sourceID):\(note.id)" : (VoiceScope.existing(in: note.richHTML ?? note.body) ?? "voice-" + note.id), owner: shared.owner, category: shared.sourceID, noteID: note.id) { transcript in
+                    let html = note.richHTML ?? VoiceScope.escaped(note.body)
+                    note.body += (note.body.isEmpty ? "" : "\n") + transcript
+                    note.richHTML = html + "<p>" + VoiceScope.escaped(transcript) + "</p>"
+                }
+            }
             if saving { Text("Saving…").font(.caption) }
             if let error { Text(error).font(.footnote) }
             InlineAIChat(scope: .note(note.title + "\n" + note.body, key: "collaboration-note:" + notebookID + ":" + note.id), title: "Ask about this note", compact: true)
         }.padding(20) }}.foregroundColor(.black).tint(.applazAccent).navigationTitle("Add Note").navigationBarTitleDisplayMode(.inline).navigationBarHidden(false)
             .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button { Task { await save() } } label: { Image(systemName: "square.and.arrow.down") }.accessibilityLabel("Save note").disabled(saving) } }
             .sheet(isPresented: $photoPicker) { MealPhotoPicker { image in if let data = ApplazImagePayload.jpeg(from: image) { if note.attachments == nil { note.attachments = [] }; note.attachments?.append(data.base64EncodedString()) } } }
+            .onAppear {
+                if let shared = CollaborationStore.shared.notebooks.first(where: { $0.id == notebookID }), shared.kind == "legacy", VoiceScope.existing(in: note.richHTML ?? note.body) == nil {
+                    note.richHTML = (note.richHTML ?? note.body) + VoiceScope.marker("voice-" + note.id)
+                }
+            }
             .onChange(of: encoded) { value in guard value != lastSavedData else { return }; dirty = true; do { try value.write(to: draftURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]); draftSaved = true } catch { draftSaved = false; self.error = "Your draft couldn’t be saved on this device." } }
             .task { if let data = try? Data(contentsOf: draftURL), let draft = try? WellnessCodec.decoder.decode(WellnessTextNote.self, from: data) { draftSaved = true; if draft.updatedAt >= original.updatedAt { note = draft; dirty = true } else { recoveredDraft = draft } }; while !Task.isCancelled { do { try await Task.sleep(nanoseconds: 15_000_000_000) } catch { return }; if dirty { await save() } } }
             .onDisappear { if dirty { Task { await save() } } }

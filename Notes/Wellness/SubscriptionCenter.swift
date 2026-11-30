@@ -30,6 +30,7 @@ import Security
     @Published var busy = false
     @Published var message: String?
     @Published var aiConsent = false
+    @Published var aiVoiceConsent = false
     private var foreground: AnyCancellable?
     private var updates: Task<Void, Never>?
     private var authHandle: AuthStateDidChangeListenerHandle?
@@ -51,7 +52,7 @@ import Security
         authHandle = Auth.auth().addStateDidChangeListener { [weak self] _, user in
             Task { @MainActor in
                 guard let self else { return }
-                self.credits = 0; self.capacity = 0; self.aiConsent = false
+                self.credits = 0; self.capacity = 0; self.aiConsent = false; self.aiVoiceConsent = false
                 if user != nil { await self.refresh() }
             }
         }
@@ -177,6 +178,7 @@ import Security
         credits = result["credits"] as? Int ?? 0; capacity = result["capacity"] as? Int ?? 0
         isTrial = result["trial"] as? Bool ?? false
         aiConsent = result["consent"] as? Bool ?? aiConsent
+        aiVoiceConsent = result["voiceConsent"] as? Bool ?? aiVoiceConsent
         if let ms = result["expiresAt"] as? Double { periodEnd = Date(timeIntervalSince1970: ms / 1000) }
     }
     func restore() async {
@@ -194,12 +196,13 @@ import Security
     }
     func consent(_ allowed: Bool) async throws {
         guard let owner = Auth.auth().currentUser?.uid else { throw WellnessAPI.failure("Sign in to manage AI privacy.") }
-        let result = try await WellnessAPI.call("wellnessConsent", ["allow": allowed], expectedUID: owner)
+        let result = try await WellnessAPI.call("wellnessConsent", ["allow": allowed, "voice": true], expectedUID: owner)
         guard owner == Auth.auth().currentUser?.uid else { return }
         aiConsent = result["consent"] as? Bool == true
+        aiVoiceConsent = result["voiceConsent"] as? Bool == true
     }
-    private func ensureAIConsent(for owner: String) async throws {
-        guard !aiConsent else { return }
+    private func ensureAIConsent(for owner: String, voice: Bool = false) async throws {
+        guard !aiConsent || (voice && !aiVoiceConsent) else { return }
         guard !consentPromptActive else { throw WellnessAPI.failure("Please finish the AI permission prompt first.") }
         guard let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
             .first(where: { $0.activationState == .foregroundActive })?.windows.first(where: { $0.isKeyWindow }),
@@ -210,7 +213,7 @@ import Security
         consentPromptActive = true
         defer { consentPromptActive = false }
         let allowed: Bool = await withCheckedContinuation { continuation in
-            let alert = UIAlertController(title: "Use AI with Applaz?", message: "To answer your requests, Applaz sends your questions, relevant notebook content and routine history, and any meal descriptions or photos you choose to OpenAI. Allow this for AI features?", preferredStyle: .alert)
+            let alert = UIAlertController(title: "Use AI with Applaz?", message: "To answer your requests, Applaz sends your questions, relevant notebook content and routine history, and any meal descriptions, photos or voice recordings you choose to OpenAI. Allow this for AI features?", preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: "Not now", style: .cancel) { _ in continuation.resume(returning: false) })
             alert.addAction(UIAlertAction(title: "Allow", style: .default) { _ in continuation.resume(returning: true) })
             presenter.present(alert, animated: true)
@@ -219,6 +222,14 @@ import Security
         guard allowed else { throw WellnessAPI.failure("Nothing was sent to AI. You can allow it next time.") }
         try await consent(true)
         guard owner == Auth.auth().currentUser?.uid, aiConsent else { throw WellnessAPI.failure("AI permission couldn’t be saved. Please try again.") }
+    }
+    func transcribeVoice(_ payload: [String: Any]) async throws -> [String: Any] {
+        guard let owner = Auth.auth().currentUser?.uid else { throw WellnessAPI.failure("Sign in to transcribe a voice note.") }
+        guard hasAppleSubscription else { throw WellnessAPI.failure("Applaz Plus includes voice transcription.") }
+        try await ensureAIConsent(for: owner, voice: true)
+        let result = try await WellnessAPI.call("voiceTranscribe", payload, expectedUID: owner)
+        if let balance = result["balance"] as? [String: Any] { apply(balance) }
+        return result
     }
     func ask(question: String, context: String, image: Data? = nil, meal: Bool = false, metrics: [AIMetric] = [], structured: Bool = false, expectedUID: String? = nil) async throws -> [String: Any] {
         guard let owner = Auth.auth().currentUser?.uid else { throw WellnessAPI.failure("Sign in to use your AI credits.") }
