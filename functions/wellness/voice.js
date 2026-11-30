@@ -103,7 +103,7 @@ module.exports = ({call, publicCall = call, db, userRef, assertReady, verify, ba
       const document = await snapshot(ref, account, tx);
       const photoBytes = storagePolicy.photoCapacity(document, document, MEDIA_LIMIT).photoBytes;
       if (photoBytes + (account.uploadedPhotoBytes || 0) + (account.legacyPhotoBytes || 0) + (account.voiceBytes || 0) + bytes.length > MEDIA_LIMIT) throw new Error("Media storage is full. Delete photos or voice notes to make room.");
-      tx.set(record, {id: data.id, scope: data.scope, bytes: bytes.length, duration, digest, path, encryptionKey: encryptionKey.toString("base64"), iv: iv.toString("base64"), tag: tag.toString("base64"), status: "uploading", createdAt: Date.now()});
+      tx.set(record, {id: data.id, createdBy: uid, scope: data.scope, bytes: bytes.length, duration, digest, path, encryptionKey: encryptionKey.toString("base64"), iv: iv.toString("base64"), tag: tag.toString("base64"), status: "uploading", createdAt: Date.now()});
       tx.set(ref, {photoBytes, voiceBytes: (account.voiceBytes || 0) + bytes.length}, {merge: true});
       return null;
     });
@@ -158,7 +158,8 @@ module.exports = ({call, publicCall = call, db, userRef, assertReady, verify, ba
     return {deleted: true};
   });
   const voiceTranscribe = call(async (data, uid) => {
-    assertReady(); const {value} = await recording(data, uid);
+    assertReady(); const {owner, value} = await recording(data, uid);
+    if ((value.createdBy || owner) !== uid) throw new Error("Only the creator can transcribe this voice note.");
     if (!/^[A-Za-z0-9-]{16,64}$/.test(data.requestID || "")) throw new Error("Invalid transcription request.");
     const account = (await userRef(uid).get()).data();
     if (!account?.consent || !account.voiceConsent || !account.purchase) throw new Error("Allow AI and restore your Plus subscription first.");

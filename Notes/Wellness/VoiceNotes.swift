@@ -2,6 +2,7 @@ import SwiftUI
 import AVFoundation
 import FirebaseAuth
 import CryptoKit
+import Combine
 
 struct VoiceRecording: Codable, Identifiable {
     var id: String
@@ -14,6 +15,7 @@ struct VoiceRecording: Codable, Identifiable {
     var transcript: String? = nil
     var category: String? = nil
     var noteID: String? = nil
+    var creator: String? = nil
 }
 
 @MainActor final class VoiceLibrary: ObservableObject {
@@ -116,6 +118,7 @@ struct VoiceRecording: Codable, Identifiable {
             for value in result["recordings"] as? [[String: Any]] ?? [] {
                 guard let id = value["id"] as? String, let duration = value["duration"] as? Double, let bytes = value["bytes"] as? Int else { continue }
                 var record = VoiceRecording(id: id, owner: owner, scope: scope, bytes: bytes, duration: duration, createdAt: value["createdAt"] as? Double ?? 0)
+                record.creator = value["createdBy"] as? String ?? owner
                 record.transcript = library.recordings.first { $0.owner == owner && $0.id == id }?.transcript
                 try library.save(record)
             }
@@ -160,7 +163,7 @@ struct VoiceRecording: Codable, Identifiable {
         do {
             let data = try Data(contentsOf: url); let duration = try AVAudioPlayer(data: data).duration
             guard duration > 0 else { throw WellnessAPI.failure("This recording couldn’t be read. Please try again.") }
-            let record = VoiceRecording(id: UUID().uuidString, owner: owner, scope: scope, bytes: data.count, duration: duration, createdAt: Date().timeIntervalSince1970 * 1000, pending: owner != "guest", category: category, noteID: noteID)
+            let record = VoiceRecording(id: UUID().uuidString, owner: owner, scope: scope, bytes: data.count, duration: duration, createdAt: Date().timeIntervalSince1970 * 1000, pending: owner != "guest", category: category, noteID: noteID, creator: library.account)
             try library.save(record, audio: data)
             if let uid = Auth.auth().currentUser?.uid { working = true; Task { do { try await upload(record, uid: uid); await reload() } catch { self.error = "Saved on this device. " + error.localizedDescription }; working = false } }
         } catch { self.error = error.localizedDescription }
@@ -201,7 +204,11 @@ struct VoiceRecording: Codable, Identifiable {
             guard library.account == uid else { return }; try library.remove(record); await reload()
         } catch { self.error = error.localizedDescription }
     }
+    func canTranscribe(_ record: VoiceRecording) -> Bool {
+        (record.creator ?? record.owner) == (Auth.auth().currentUser?.uid ?? "guest")
+    }
     func transcribe(_ record: VoiceRecording) async {
+        guard canTranscribe(record) else { return }
         guard SubscriptionCenter.shared.hasAppleSubscription else { paywall = true; return }
         working = true; transcribing = true; defer { working = false; transcribing = false }; let uid = library.account
         do {
@@ -224,8 +231,8 @@ struct VoiceNotesView: View {
     init(scope: String, owner: String? = nil, category: String? = nil, noteID: String? = nil, canRecord: Bool = true, onTranscript: ((String) -> Void)? = nil) {
         _controller = StateObject(wrappedValue: VoiceNoteController(scope: scope, owner: owner, category: category, noteID: noteID)); self.canRecord = canRecord; self.onTranscript = onTranscript
     }
-    init(controller: VoiceNoteController, onTranscript: @escaping (String) -> Void) {
-        _controller = StateObject(wrappedValue: controller); canRecord = true; self.onTranscript = onTranscript
+    init(controller: VoiceNoteController, canRecord: Bool = true, onTranscript: ((String) -> Void)? = nil) {
+        _controller = StateObject(wrappedValue: controller); self.canRecord = canRecord; self.onTranscript = onTranscript
     }
     private var records: [VoiceRecording] { guard controller.accessGranted else { return [] }; return library.recordings.filter { $0.owner == controller.owner && $0.scope == controller.scope }.sorted { $0.createdAt < $1.createdAt } }
     var body: some View {
@@ -246,7 +253,7 @@ struct VoiceNotesView: View {
                     if let transcript = record.transcript {
                         Text(transcript).font(.system(size: 14)).foregroundColor(.black).textSelection(.enabled)
                         if onTranscript != nil { Button("Review & add to note") { reviewedText = transcript; reviewing = true }.font(.system(size: 13)) }
-                    } else {
+                    } else if controller.canTranscribe(record) {
                         Button { Task { await controller.transcribe(record) } } label: { Label("Transcribe", systemImage: "sparkles") }.font(.system(size: 13)).disabled(controller.working || controller.recording)
                     }
                 }.wellnessCard()
@@ -331,5 +338,62 @@ extension VoiceScope {
     static func settingKind(_ kind: NoteKind, in html: String) -> String {
         let clean = html.replacingOccurrences(of: "<span data-applaz-note-type=\"(?:text|checklist|voice)\"[^>]*></span>", with: "", options: .regularExpression)
         return clean + "<span data-applaz-note-type=\"" + kind.rawValue + "\" contenteditable=\"false\" aria-hidden=\"true\"></span>"
+    }
+}
+
+@MainActor final class VoiceFeedPanelController: UIViewController {
+    private let audio: VoiceNoteController
+    private let stack = UIStackView()
+    private var subscriptions = Set<AnyCancellable>()
+    var heightChanged: ((CGFloat) -> Void)?
+    init(scope: String, owner: String, category: String?, noteID: String?) {
+        audio = VoiceNoteController(scope: scope, owner: owner, category: category, noteID: noteID)
+        super.init(nibName: nil, bundle: nil)
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+    func stopPlayback() { audio.stopPlayback() }
+    override func viewDidLoad() {
+        super.viewDidLoad(); view.backgroundColor = .clear
+        stack.axis = .vertical; stack.spacing = 10; view.addSubview(stack)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([stack.leadingAnchor.constraint(equalTo: view.leadingAnchor), stack.trailingAnchor.constraint(equalTo: view.trailingAnchor), stack.topAnchor.constraint(equalTo: view.topAnchor), stack.bottomAnchor.constraint(equalTo: view.bottomAnchor)])
+        VoiceLibrary.shared.$recordings.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.refresh() }.store(in: &subscriptions)
+        audio.objectWillChange.receive(on: DispatchQueue.main).sink { [weak self] _ in DispatchQueue.main.async { self?.refresh() } }.store(in: &subscriptions)
+        refresh(); Task { await audio.reload() }
+    }
+    private func refresh() {
+        guard isViewLoaded else { return }
+        children.forEach { $0.willMove(toParent: nil); $0.view.removeFromSuperview(); $0.removeFromParent() }
+        stack.arrangedSubviews.forEach { stack.removeArrangedSubview($0); $0.removeFromSuperview() }
+        let records = audio.accessGranted ? VoiceLibrary.shared.recordings.filter { $0.owner == audio.owner && $0.scope == audio.scope }.sorted { $0.createdAt < $1.createdAt } : []
+        for record in records {
+            let play = UIButton(type: .system)
+            play.tintColor = ApplazAppearance.accent
+            play.setImage(UIImage(systemName: audio.playing == record.id ? "stop.circle" : "play.circle", withConfiguration: UIImage.SymbolConfiguration(pointSize: 28)), for: .normal)
+            play.setTitle("  Voice note   \(Int(record.duration) / 60):\(String(format: "%02d", Int(record.duration) % 60))", for: .normal)
+            play.titleLabel?.font = ApplazAppearance.font(14); play.contentHorizontalAlignment = .leading
+            play.heightAnchor.constraint(equalToConstant: 48).isActive = true
+            play.accessibilityLabel = audio.playing == record.id ? "Stop voice note" : "Play voice note"
+            play.addAction(UIAction { [weak self] _ in Task { await self?.audio.play(record) } }, for: .touchUpInside)
+            stack.addArrangedSubview(play)
+            if let transcript = record.transcript {
+                let label = UILabel(); label.text = transcript; label.numberOfLines = 0; label.font = ApplazAppearance.font(14); label.textColor = .black; stack.addArrangedSubview(label)
+            }
+        }
+        if audio.transcribing {
+            let orb = UIHostingController(rootView: AIThinkingOrb(size: 44)); addChild(orb); orb.view.backgroundColor = .clear; orb.view.heightAnchor.constraint(equalToConstant: 48).isActive = true; stack.addArrangedSubview(orb.view); orb.didMove(toParent: self)
+        }
+        if let error = audio.error { let label = UILabel(); label.text = error; label.numberOfLines = 0; label.font = ApplazAppearance.font(12); label.textColor = .secondaryLabel; stack.addArrangedSubview(label) }
+        if audio.paywall, presentedViewController == nil {
+            audio.paywall = false
+            present(UIHostingController(rootView: NavigationView { SubscriptionWelcomeView(onClose: { [weak self] in self?.dismiss(animated: true) }, onPurchased: { [weak self] in self?.dismiss(animated: true) }) }), animated: true)
+        }
+        view.setNeedsLayout()
+    }
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        guard view.bounds.width > 0 else { return }
+        let size = stack.systemLayoutSizeFitting(CGSize(width: view.bounds.width, height: 0), withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel)
+        heightChanged?(ceil(size.height))
     }
 }

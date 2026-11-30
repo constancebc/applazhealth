@@ -12,7 +12,7 @@ const audio=require('node:fs').readFileSync(root+'/test/fixtures/synthetic-tone.
 (async()=>{
  const owner='voice-owner-'+Date.now();const scope='voice-'+require('node:crypto').randomUUID();const id=require('node:crypto').randomUUID();
  await userRef(owner).set({document:{notebooks:[],meals:[]}});
- const saved=await run('voiceUpload',owner,{scope,id,audio});assert.equal(saved.recording.id,id);assert.equal(saved.recording.encryptionKey,undefined);
+ const saved=await run('voiceUpload',owner,{scope,id,audio});assert.equal(saved.recording.id,id);assert.equal(saved.recording.createdBy,owner);assert.equal(saved.recording.encryptionKey,undefined);
  assert.equal((await userRef(owner).get()).data().voiceBytes,saved.recording.bytes);assert.notDeepEqual([...blobs.values()][0],Buffer.from(audio,'base64'));
  const again=await run('voiceUpload',owner,{scope,id,audio});assert.equal(again.recording.id,id);assert.equal((await userRef(owner).get()).data().voiceBytes,saved.recording.bytes);
  assert.equal((await run('voiceDownload',owner,{scope,id})).audio,audio);
@@ -23,12 +23,16 @@ const audio=require('node:fs').readFileSync(root+'/test/fixtures/synthetic-tone.
  await admin.database().ref('Users/'+owner+'/Notes/book/isPrivateNote').set(true);await assert.rejects(run('voiceDownload','stranger',context));
  const shared=require('node:crypto').createHash('sha256').update(owner+':legacy:book').digest('hex');await db.collection('collaborativeNotebooks').doc(shared).set({deleted:false});await db.collection('collaborativeNotebooks').doc(shared).collection('members').doc('friend').set({role:'editor'});
  assert.equal((await run('voiceList','friend',context)).recordings.length,1);
+ const friendID=require('node:crypto').randomUUID();const friendContext={...context,id:friendID};const friendClip=await run('voiceUpload','friend',{...friendContext,audio});assert.equal(friendClip.recording.createdBy,'friend');
+ await assert.rejects(run('voiceTranscribe',owner,{...friendContext,requestID:require('node:crypto').randomUUID()}),/Only the creator/);
+ await assert.rejects(run('voiceTranscribe','friend',{...friendContext,requestID:require('node:crypto').randomUUID()}),/Allow AI/);await run('voiceDelete','friend',friendContext);
  await userRef(owner).set({voiceBytes:999999},{merge:true});await assert.rejects(run('voiceUpload',owner,{scope,id:require('node:crypto').randomUUID(),audio}),/storage is full/);
  await userRef(owner).set({voiceBytes:saved.recording.bytes},{merge:true});
  const photo=await run('mediaPhotoUpload',owner,{id:require('node:crypto').randomUUID(),image:Buffer.from([255,216,1,2]).toString('base64')});assert.match(photo.url,/media-photos/);
  assert.equal((await userRef(owner).get()).data().uploadedPhotoBytes,4);await run('mediaPhotoRelease',owner,{url:photo.url});assert.equal((await userRef(owner).get()).data().uploadedPhotoBytes,0);
  const legacy='https://firebasestorage.googleapis.com/v0/b/applaz-32772.appspot.com/o/old-photo.jpg?alt=media&token=local';blobs.set('old-photo.jpg',Buffer.alloc(100));await admin.database().ref('Users/'+owner+'/photo').set(legacy);await api.refreshLegacyMediaUsage(owner);assert.equal((await userRef(owner).get()).data().legacyPhotoBytes,100);await admin.database().ref('Users/'+owner+'/photo').remove();await api.refreshLegacyMediaUsage(owner);
  await userRef(owner).set({voiceBytes:970000},{merge:true});const big=Buffer.alloc(20000);big[0]=255;big[1]=216;const contested=await Promise.allSettled([1,2].map(()=>run('mediaPhotoUpload',owner,{id:require('node:crypto').randomUUID(),image:big.toString('base64')})));assert.equal(contested.filter(r=>r.status==='fulfilled').length,1);assert.equal((await userRef(owner).get()).data().uploadedPhotoBytes,20000);for(const r of contested)if(r.status==='fulfilled')await run('mediaPhotoRelease',owner,{url:r.value.url});await userRef(owner).set({voiceBytes:saved.recording.bytes},{merge:true});
+ await assert.rejects(run('voiceTranscribe','friend',{...context,requestID:require('node:crypto').randomUUID()}),/Only the creator/);
  const purchase=db.collection('purchases').doc(owner);await purchase.set({uid:owner,remaining:10,expiresAt:Date.now()+60000,transactionID:'local',environment:'Sandbox'});await userRef(owner).set({purchase:owner,consent:true,voiceConsent:false},{merge:true});
  await assert.rejects(run('voiceTranscribe',owner,{scope,id,requestID:require('node:crypto').randomUUID()}),/Allow AI/);assert.equal((await purchase.get()).data().remaining,10);
  await userRef(owner).set({voiceConsent:true},{merge:true});let requests=0;global.fetch=async()=>{requests++;return {ok:true,json:async()=>({text:'A local synthetic transcript.'})};};

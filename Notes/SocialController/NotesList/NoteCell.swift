@@ -37,6 +37,10 @@ class NoteCell: UITableViewCell, UITextFieldDelegate {
     private let commentTextField = UITextField()
     private let backgroundViewContainer = UIView()
     private var isCommentFieldVisible = false
+    private let voiceContainer = UIView()
+    private var voicePanel: VoiceFeedPanelController?
+    private var voiceHeight: NSLayoutConstraint!
+    private var voiceIdentity: String?
 
     var onReadMore: (() -> Void)?
     var onSaveCopy: (() -> Void)?
@@ -73,6 +77,9 @@ class NoteCell: UITableViewCell, UITextFieldDelegate {
         
         // Configure title and description labels
         titleLabel.font = ApplazAppearance.font(16, weight: .semibold)
+        titleLabel.heightAnchor.constraint(greaterThanOrEqualToConstant: 24).isActive = true
+        titleLabel.setContentCompressionResistancePriority(.required, for: .vertical)
+        descriptionLabel.setContentCompressionResistancePriority(.required, for: .vertical)
         descriptionLabel.font = ApplazAppearance.font(14)
         descriptionLabel.numberOfLines = 4
         notebookLabel.font = ApplazAppearance.font(12)
@@ -116,7 +123,10 @@ class NoteCell: UITableViewCell, UITextFieldDelegate {
         backgroundViewContainer.layer.borderColor = ApplazAppearance.outline.cgColor
 
         // Stack for title and description
-        let stack = UIStackView(arrangedSubviews: [titleLabel, descriptionLabel])
+        voiceHeight = voiceContainer.heightAnchor.constraint(equalToConstant: 80)
+        // The player’s stack determines its height, including transcript text.
+        voiceContainer.isHidden = true
+        let stack = UIStackView(arrangedSubviews: [titleLabel, voiceContainer, descriptionLabel])
         stack.axis = .vertical
         stack.spacing = 8
 
@@ -134,6 +144,8 @@ class NoteCell: UITableViewCell, UITextFieldDelegate {
         ask.setTitle("Ask about this note", for: .normal)
         ask.setImage(UIImage(systemName: "sparkles"), for: .normal)
         ask.addAction(UIAction { [weak self] _ in self?.onAskAI?() }, for: .touchUpInside)
+        ask.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        buttonStack.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
         buttonStack.addArrangedSubview(copy)
         buttonStack.distribution = .equalSpacing
         buttonStack.tintColor = ApplazAppearance.accent
@@ -197,6 +209,9 @@ class NoteCell: UITableViewCell, UITextFieldDelegate {
     private func configure() {
         guard let note = note else { return }
         titleLabel.text = note.noteTitleName
+        titleLabel.isHidden = false
+        configureVoice(note)
+        descriptionLabel.isHidden = (note.noteDescriptionText?.setAttributetext(fontsize: 14, fontName: "AvenirNext-Regular")?.string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
         descriptionLabel.attributedText = (note.noteDescriptionText)?.setAttributetext(fontsize: Double(descriptionLabel.font.pointSize), fontName: "AvenirNext-Regular")
         
         usernameLabel.text = note.nameUser
@@ -219,6 +234,59 @@ class NoteCell: UITableViewCell, UITextFieldDelegate {
         commentButton.accessibilityLabel = "Comment"
         likeButton.setTitle(likeTitle, for: .normal)
         likeButton.setTitleColor(ApplazAppearance.ink.withAlphaComponent(note.isLiked ? 1 : 0.65), for: .normal)
+    }
+
+    private func configureVoice(_ note: NoteList) {
+        let scope = VoiceScope.forNote(note)
+        let identity = scope.map { (note.user_id ?? "") + ":" + $0 + ":" + (note.noteKey ?? "") }
+        guard identity != voiceIdentity else { return }
+        voicePanel?.stopPlayback()
+        voicePanel?.willMove(toParent: nil)
+        voicePanel?.view.removeFromSuperview()
+        voicePanel?.removeFromParent()
+        voicePanel = nil; voiceIdentity = identity
+        voiceContainer.isHidden = scope == nil
+        guard let scope, let owner = note.user_id else { return }
+        let panel = VoiceFeedPanelController(scope: scope, owner: owner, category: note.parentCategoryKey, noteID: note.noteKey)
+        voicePanel = panel
+        attachVoicePanel()
+        panel.heightChanged = { [weak self] height in
+            guard let self, abs(self.voiceHeight.constant - height) > 1 else { return }
+            self.voiceHeight.constant = height
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                var view: UIView? = self.superview
+                while let current = view {
+                    if let table = current as? UITableView { UIView.performWithoutAnimation { table.beginUpdates(); table.endUpdates(); table.layoutIfNeeded() }; break }
+                    view = current.superview
+                }
+            }
+        }
+        voiceContainer.addSubview(panel.view)
+        panel.view.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            panel.view.leadingAnchor.constraint(equalTo: voiceContainer.leadingAnchor),
+            panel.view.trailingAnchor.constraint(equalTo: voiceContainer.trailingAnchor),
+            panel.view.topAnchor.constraint(equalTo: voiceContainer.topAnchor),
+            panel.view.bottomAnchor.constraint(equalTo: voiceContainer.bottomAnchor)
+        ])
+    }
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        voicePanel?.stopPlayback(); voicePanel?.willMove(toParent: nil); voicePanel?.view.removeFromSuperview(); voicePanel?.removeFromParent()
+        voicePanel = nil; voiceIdentity = nil; voiceContainer.isHidden = true
+    }
+    private func attachVoicePanel() {
+        guard let panel = voicePanel, panel.parent == nil else { return }
+        var responder: UIResponder? = self.next
+        while let current = responder {
+            if let parent = current as? UIViewController { parent.addChild(panel); panel.didMove(toParent: parent); return }
+            responder = current.next
+        }
+    }
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil { voicePanel?.stopPlayback() } else { attachVoicePanel() }
     }
 
     @objc private func likeTapped() {
