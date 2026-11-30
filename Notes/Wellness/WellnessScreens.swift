@@ -358,7 +358,7 @@ struct WellnessNotebookView: View {
                 Text("\(notebook.notes.count) \(notebook.notes.count == 1 ? "note" : "notes")").font(.subheadline).foregroundColor(.black.opacity(0.6))
                 ForEach(notebook.notes) { note in NavigationLink(destination: WellnessNoteEditor(notebookID: notebookID, noteID: note.id)) {
                     VStack(alignment: .leading, spacing: 10) {
-                        HStack { Image(systemName: note.isChecklist ? "checklist" : "doc.text").font(.system(size: 23, weight: .light)).foregroundColor(.applazAccent).frame(width: 28); Text(note.title).font(.system(size: 16, weight: .medium)); Spacer(); Menu { Button("Delete note", role: .destructive) { deletingNote = note.id } } label: { Image(systemName: "ellipsis").frame(width: 36, height: 30) }.buttonStyle(.borderless).accessibilityLabel("More note options") }
+                        HStack { Image(systemName: note.selectedKind == .voice ? "waveform" : note.isChecklist ? "checklist" : "doc.text").font(.system(size: 23, weight: .light)).foregroundColor(.applazAccent).frame(width: 28); Text(note.title).font(.system(size: 16, weight: .medium)); Spacer(); Menu { Button("Delete note", role: .destructive) { deletingNote = note.id } } label: { Image(systemName: "ellipsis").frame(width: 36, height: 30) }.buttonStyle(.borderless).accessibilityLabel("More note options") }
                         if note.isChecklist {
                             let done = note.items.filter { $0.checked(on: Date()) }.count
                             Text("\(note.recurrence == "weekly" ? "This week" : note.recurrence == "once" ? "Milestones" : "Today") · \(done) of \(note.items.count) checked off").font(.caption)
@@ -390,10 +390,10 @@ struct WellnessNotebookView: View {
                 Button("Delete notebook", role: .destructive) { store.deleteNotebook(notebookID); if let close { close() } else { dismiss() } }
             }
             .confirmationDialog("Add note", isPresented: $newNote, titleVisibility: .visible) {
-                Button("Text note") { addNote(false) }; Button("Checklist") { addNote(true) }
+                ForEach(NoteKind.allCases) { kind in Button(kind.title) { addNote(kind) } }
             }
     }
-    private func addNote(_ checklist: Bool) { guard var n = notebook else { return }; n.notes.append(WellnessTextNote(title: checklist ? "New checklist" : "New note", body: "", isChecklist: checklist)); store.update(n) }
+    private func addNote(_ kind: NoteKind) { guard var n = notebook else { return }; var note = WellnessTextNote(title: kind == .voice ? "New voice note" : kind == .checklist ? "New checklist" : "New note", body: ""); note.selectedKind = kind; n.notes.append(note); store.update(n) }
 }
 struct WellnessNoteEditor: View {
     @ObservedObject private var store = WellnessStore.shared
@@ -415,14 +415,11 @@ struct WellnessNoteEditor: View {
                 HStack { Text(notebook.name).font(.system(size: 16)); Spacer(); Image(systemName: "book.closed").font(.system(size: 18)).foregroundColor(.applazAccent) }.wellnessField()
             }
             TextField("Title", text: $title).font(.system(size: 17, weight: .medium)).wellnessField().onChange(of: title) { _ in save() }
-            HStack(spacing: 12) {
-                Picker("Layout", selection: Binding(get: { note?.isChecklist == true }, set: { value in mutate { $0.isChecklist = value } })) { Text("Text").tag(false); Text("Checklist").tag(true) }.pickerStyle(.segmented).frame(maxWidth: 220).accessibilityIdentifier("NoteLayout")
-                if note?.isChecklist == true, let recurrence = note?.recurrence {
-                    Spacer(minLength: 0)
-                    Text(note?.workoutDays != nil ? "Workout template" : recurrence == "once" ? "Goal template" : recurrence == "weekly" ? "Weekly template" : "Routine template").font(.system(size: 12)).lineLimit(1).padding(.horizontal, 10).padding(.vertical, 7).background(Color.white.opacity(0.6)).clipShape(Capsule()).overlay(Capsule().stroke(Color.applazAccent.opacity(0.15)))
-                }
             }
-            }
+            Picker("Note type", selection: Binding(get: { note?.selectedKind ?? .text }, set: { value in mutate { $0.selectedKind = value } })) {
+                ForEach(NoteKind.allCases) { kind in Text(kind.title).tag(kind) }
+            }.pickerStyle(.segmented).accessibilityIdentifier("NoteLayout")
+            if note?.selectedKind != .voice {
             if note?.workoutDays != nil { WorkoutWeekStrip(date: $date, scheduled: note?.workoutDays ?? []) }
             if note?.isChecklist != true && note?.recurrence == "weekly" { DatePicker("Week", selection: $date, displayedComponents: .date) }
             if let note, note.isChecklist {
@@ -470,12 +467,14 @@ struct WellnessNoteEditor: View {
                 }
             }.wellnessCard()
             WellnessNotePhotos(notebookID: notebookID, noteID: noteID)
+            } else {
             VoiceNotesView(scope: "health:\(notebookID):\(noteID)") { transcript in
                 if note?.isChecklist == true || note?.recurrence == "weekly" { text += (text.isEmpty ? "" : "\n") + transcript; save() }
                 else { mutate { let html = $0.richHTML ?? VoiceScope.escaped($0.body); $0.body += ($0.body.isEmpty ? "" : "\n") + transcript; $0.richHTML = html + "<p>" + VoiceScope.escaped(transcript) + "</p>" } }
             }
 
-            if note?.recurrence == "weekly" {
+            }
+            if note?.selectedKind != .voice && note?.recurrence == "weekly" {
                 TextField("My next small step", text: Binding(get: { note?.nextSteps?[WellnessDate.week(date)] ?? "" }, set: { value in mutate { var steps = $0.nextSteps ?? [:]; steps[WellnessDate.week(date)] = value; $0.nextSteps = steps } })).padding(12).background(Color.white.opacity(0.6)).cornerRadius(12)
             }
             InlineAIChat(scope: .healthNote(notebookID: notebookID, noteID: noteID, title: title, context: "\(title)\n\(note?.isChecklist == true ? text : note?.body ?? text)"), title: "Ask about this note", compact: true)
@@ -493,7 +492,7 @@ struct WellnessNoteEditor: View {
             .sheet(isPresented: $editingDetails) {
                 NavigationView { Form {
                     TextField("Title", text: $title).onChange(of: title) { _ in save() }
-                    Picker("Layout", selection: Binding(get: { note?.isChecklist == true }, set: { value in mutate { $0.isChecklist = value } })) { Text("Text").tag(false); Text("Checklist").tag(true) }.pickerStyle(.segmented)
+                    Picker("Note type", selection: Binding(get: { note?.selectedKind ?? .text }, set: { value in mutate { $0.selectedKind = value } })) { ForEach(NoteKind.allCases) { kind in Text(kind.title).tag(kind) } }.pickerStyle(.segmented)
                     DatePicker("Review date", selection: $date, displayedComponents: .date)
                     repeatMenu
                 }.navigationTitle("Note options").navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("Done") { editingDetails = false } } }.tint(.applazAccent) }

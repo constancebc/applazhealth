@@ -316,7 +316,8 @@ struct CollaborativeNoteEditor: View {
                 }.wellnessCard()
             }
             TextField("Note title", text: $note.title).font(.system(size: 18, weight: .medium)).padding(14).background(Color.white.opacity(0.7)).cornerRadius(14)
-            Picker("Layout", selection: $note.isChecklist) { Text("Text").tag(false); Text("Checklist").tag(true) }.pickerStyle(.segmented)
+            Picker("Note type", selection: $note.selectedKind) { ForEach(NoteKind.allCases) { kind in Text(kind.title).tag(kind) } }.pickerStyle(.segmented)
+            if note.selectedKind != .voice {
             if note.isChecklist { VStack(spacing: 12) {
                 ForEach($note.items) { $item in HStack {
                     Button { let day = item.key(on: Date()); if !item.checkedDates.insert(day).inserted { item.checkedDates.remove(day) } } label: { Image(systemName: item.checked(on: Date()) ? "checkmark.square.fill" : "square").font(.system(size: 23)) }
@@ -329,7 +330,7 @@ struct CollaborativeNoteEditor: View {
                 if let data = Data(base64Encoded: photo), let image = UIImage(data: data) { Image(uiImage: image).resizable().scaledToFill().frame(width: 110, height: 110).clipped().cornerRadius(12).contextMenu { Button("Remove photo", role: .destructive) { note.attachments?.remove(at: index) } } }
             } } }
             Button { photoPicker = true } label: { Label("Add photo", systemImage: "photo") }
-            if let shared = CollaborationStore.shared.notebooks.first(where: { $0.id == notebookID }) {
+            } else if let shared = CollaborationStore.shared.notebooks.first(where: { $0.id == notebookID }) {
                 VoiceNotesView(scope: shared.kind == "health" ? "health:\(shared.sourceID):\(note.id)" : (VoiceScope.existing(in: note.richHTML ?? note.body) ?? "voice-" + note.id), owner: shared.owner, category: shared.sourceID, noteID: note.id) { transcript in
                     let html = note.richHTML ?? VoiceScope.escaped(note.body)
                     note.body += (note.body.isEmpty ? "" : "\n") + transcript
@@ -345,6 +346,11 @@ struct CollaborativeNoteEditor: View {
             .onAppear {
                 if let shared = CollaborationStore.shared.notebooks.first(where: { $0.id == notebookID }), shared.kind == "legacy", VoiceScope.existing(in: note.richHTML ?? note.body) == nil {
                     note.richHTML = (note.richHTML ?? note.body) + VoiceScope.marker("voice-" + note.id)
+                }
+            }
+            .onChange(of: note.selectedKind) { value in
+                if let shared = CollaborationStore.shared.notebooks.first(where: { $0.id == notebookID }), shared.kind == "legacy" {
+                    note.richHTML = VoiceScope.settingKind(value, in: note.richHTML ?? note.body)
                 }
             }
             .onChange(of: encoded) { value in guard value != lastSavedData else { return }; dirty = true; do { try value.write(to: draftURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]); draftSaved = true } catch { draftSaved = false; self.error = "Your draft couldn’t be saved on this device." } }

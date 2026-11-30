@@ -39,6 +39,7 @@ struct WellnessTextNote: Codable, Identifiable {
     var body: String
     var items: [HabitItem] = []
     var isChecklist = false
+    var noteKind: String? = nil
     var datedReflections: [String: String]? = nil
     var nextSteps: [String: String]? = nil
     var recurrence: String? = nil

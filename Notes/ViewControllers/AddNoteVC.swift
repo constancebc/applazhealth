@@ -96,7 +96,15 @@ class AddNoteVC: UIViewController, UITextFieldDelegate, UIPickerViewDelegate, UI
     private var inlineAIHeight: NSLayoutConstraint?
     private let aiDraftScopeID = UUID().uuidString
     private let addChecklistButton = UIButton(type: .system)
-    private let noteLayoutControl = UISegmentedControl(items: ["Text", "Checklist"])
+    private let noteLayoutControl = UISegmentedControl(items: ["Text", "Checklist", "Voice note"])
+    private var voicePanel: VoiceInlinePanelController?
+    private var voicePanelHeight: NSLayoutConstraint?
+    private var editorHeight: NSLayoutConstraint?
+    private var editorTop: NSLayoutConstraint?
+    private var checklistEditorTop: NSLayoutConstraint?
+    private var aiEditorTop: NSLayoutConstraint?
+    private var aiVoiceTop: NSLayoutConstraint?
+
 
     var isUpdate = false
     var dictSelectedNote = [String : Any]()
@@ -159,6 +167,7 @@ class AddNoteVC: UIViewController, UITextFieldDelegate, UIPickerViewDelegate, UI
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        voicePanel?.stopRecording()
         autosaveDraft()
     }
 
@@ -249,15 +258,6 @@ class AddNoteVC: UIViewController, UITextFieldDelegate, UIPickerViewDelegate, UI
         self.btnSaveNote.configuration = saveStyle
         self.btnSaveNote.tintColor = ApplazAppearance.accent
         self.btnSaveNote.accessibilityLabel = "Save Note"
-        let voiceButton = UIButton(type: .system)
-        voiceButton.setImage(UIImage(systemName: "mic", withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .regular)), for: .normal)
-        voiceButton.tintColor = ApplazAppearance.ink; voiceButton.accessibilityLabel = "Voice notes"
-        voiceButton.addTarget(self, action: #selector(openVoiceNotes), for: .touchUpInside)
-        if let container = btnSaveNote.superview {
-            container.addSubview(voiceButton); voiceButton.translatesAutoresizingMaskIntoConstraints = false
-            NSLayoutConstraint.activate([voiceButton.trailingAnchor.constraint(equalTo: btnSaveNote.leadingAnchor, constant: -4), voiceButton.centerYAnchor.constraint(equalTo: btnSaveNote.centerYAnchor), voiceButton.widthAnchor.constraint(equalToConstant: 40), voiceButton.heightAnchor.constraint(equalToConstant: 44)])
-        }
-
         camereBtn = RichEditorOptionItem(image: UIImage(systemName: "camera"), title: "") { [weak self] toolbar in
             self?.openPhotos()
             return
@@ -333,6 +333,7 @@ class AddNoteVC: UIViewController, UITextFieldDelegate, UIPickerViewDelegate, UI
             if current === view { break }; node = current.superview
         }
         noteLayoutControl.selectedSegmentIndex = 0
+        noteLayoutControl.setTitleTextAttributes([.font: ApplazAppearance.font(14)], for: .normal)
         addChecklistButton.setTitle("+ Add item", for: .normal)
         addChecklistButton.titleLabel?.font = ApplazAppearance.font(13)
         addChecklistButton.tintColor = ApplazAppearance.accent
@@ -349,28 +350,49 @@ class AddNoteVC: UIViewController, UITextFieldDelegate, UIPickerViewDelegate, UI
         inlineAI = panel; addChild(panel); container.addSubview(panel.view); panel.view.translatesAutoresizingMaskIntoConstraints = false; panel.didMove(toParent: self)
         let height = panel.view.heightAnchor.constraint(equalToConstant: 240); inlineAIHeight = height
         panel.heightChanged = { [weak self] value in self?.inlineAIHeight?.constant = value }
+        editorHeight = editorView.heightAnchor.constraint(equalToConstant: 300)
+        editorTop = editorView.topAnchor.constraint(equalTo: noteLayoutControl.bottomAnchor, constant: 12)
+        checklistEditorTop = editorView.topAnchor.constraint(equalTo: addChecklistButton.bottomAnchor, constant: 8)
+        aiEditorTop = panel.view.topAnchor.constraint(equalTo: editorView.bottomAnchor, constant: 16)
         NSLayoutConstraint.activate([
-            addChecklistButton.leadingAnchor.constraint(equalTo: noteLayoutControl.trailingAnchor, constant: 8), addChecklistButton.centerYAnchor.constraint(equalTo: noteLayoutControl.centerYAnchor), addChecklistButton.heightAnchor.constraint(equalToConstant: 36),
-            noteLayoutControl.topAnchor.constraint(equalTo: txtNoteTitle.bottomAnchor, constant: 12), noteLayoutControl.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 18), noteLayoutControl.widthAnchor.constraint(equalToConstant: 195), noteLayoutControl.heightAnchor.constraint(equalToConstant: 36),
-            editorView.topAnchor.constraint(equalTo: noteLayoutControl.bottomAnchor, constant: 12), editorView.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 18), editorView.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -18), editorView.heightAnchor.constraint(equalToConstant: 300),
-            panel.view.topAnchor.constraint(equalTo: editorView.bottomAnchor, constant: 16), panel.view.leadingAnchor.constraint(equalTo: container.leadingAnchor), panel.view.trailingAnchor.constraint(equalTo: container.trailingAnchor), height, panel.view.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -18)
+            addChecklistButton.topAnchor.constraint(equalTo: noteLayoutControl.bottomAnchor, constant: 4), addChecklistButton.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -18), addChecklistButton.widthAnchor.constraint(equalToConstant: 100), addChecklistButton.heightAnchor.constraint(equalToConstant: 32),
+            noteLayoutControl.topAnchor.constraint(equalTo: txtNoteTitle.bottomAnchor, constant: 12), noteLayoutControl.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 18), noteLayoutControl.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -18), noteLayoutControl.heightAnchor.constraint(equalToConstant: 36),
+            editorTop!, editorView.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 18), editorView.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -18), editorHeight!,
+            aiEditorTop!, panel.view.leadingAnchor.constraint(equalTo: container.leadingAnchor), panel.view.trailingAnchor.constraint(equalTo: container.trailingAnchor), height, panel.view.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -18)
         ])
     }
-    @objc private func openVoiceNotes() {
-        view.endEditing(true)
-        let html = editorView.html
-        let scope = VoiceScope.existing(in: html) ?? "voice-" + UUID().uuidString
-        if VoiceScope.existing(in: html) == nil { editorView.html = html + VoiceScope.marker(scope); strDescription = editorView.html; autosaveDraft() }
-        let screen = VoiceNotesView(scope: scope) { [weak self] transcript in
-            guard let self else { return }
-            self.editorView.html += "<p>" + VoiceScope.escaped(transcript) + "</p>"
-            self.strDescription = self.editorView.html; self.autosaveDraft()
+    private func applyNoteKind() {
+        let voice = noteLayoutControl.selectedSegmentIndex == 2
+        let checklist = noteLayoutControl.selectedSegmentIndex == 1
+        addChecklistButton.isHidden = !checklist
+        editorView.isHidden = voice; editorHeight?.constant = voice ? 0 : 300
+        editorTop?.isActive = false; checklistEditorTop?.isActive = false
+        if checklist { checklistEditorTop?.isActive = true } else { editorTop?.isActive = true }
+        if voice, voicePanel == nil, let container = editorView.superview, let ai = inlineAI {
+            let scope = VoiceScope.existing(in: editorView.html) ?? "voice-" + UUID().uuidString
+            if VoiceScope.existing(in: editorView.html) == nil { editorView.html += VoiceScope.marker(scope); strDescription = editorView.html }
+            let voice = VoiceInlinePanelController(scope: scope) { [weak self] transcript in
+                guard let self else { return }; self.editorView.html += "<p>" + VoiceScope.escaped(transcript) + "</p>"; self.strDescription = self.editorView.html; self.autosaveDraft()
+            }
+            voicePanel = voice; addChild(voice); container.addSubview(voice.view); voice.view.translatesAutoresizingMaskIntoConstraints = false; voice.didMove(toParent: self)
+            let height = voice.view.heightAnchor.constraint(equalToConstant: 90); voicePanelHeight = height
+            voice.heightChanged = { [weak self] value in self?.voicePanelHeight?.constant = value }
+            aiEditorTop?.isActive = false
+            aiVoiceTop = ai.view.topAnchor.constraint(equalTo: voice.view.bottomAnchor, constant: 16)
+            NSLayoutConstraint.activate([voice.view.topAnchor.constraint(equalTo: noteLayoutControl.bottomAnchor, constant: 12), voice.view.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 18), voice.view.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -18), height, aiVoiceTop!])
+        } else if !voice, let panel = voicePanel {
+            aiVoiceTop?.isActive = false; aiVoiceTop = nil
+            panel.stopRecording(); panel.willMove(toParent: nil); panel.view.removeFromSuperview(); panel.removeFromParent(); voicePanel = nil; voicePanelHeight = nil
+            aiEditorTop?.isActive = true
         }
-        present(UIHostingController(rootView: NavigationView { ZStack { WellnessBackground(); ScrollView { screen.padding(20) } }.navigationTitle("Voice notes").navigationBarTitleDisplayMode(.inline) }), animated: true)
+        view.setNeedsLayout()
     }
     @objc private func changeNoteLayout() {
         let checklist = noteLayoutControl.selectedSegmentIndex == 1
-        addChecklistButton.isHidden = !checklist
+        let kind: NoteKind = noteLayoutControl.selectedSegmentIndex == 2 ? .voice : checklist ? .checklist : .text
+        editorView.html = VoiceScope.settingKind(kind, in: editorView.html); strDescription = editorView.html
+        applyNoteKind(); autosaveDraft()
+        if kind == .voice { view.endEditing(true); return }
         let flag = checklist ? "true" : "false"
         editorView.runJS("""
         (function() {
@@ -1077,8 +1099,9 @@ extension AddNoteVC: RichEditorDelegate {
             }
         })();
         """)
-        noteLayoutControl.selectedSegmentIndex = editor.html.contains("data-layout=\"checklist\"") ? 1 : 0
-        addChecklistButton.isHidden = noteLayoutControl.selectedSegmentIndex != 1
+        let kind = VoiceScope.kind(in: editor.html)
+        noteLayoutControl.selectedSegmentIndex = kind == .voice ? 2 : kind == .checklist ? 1 : 0
+        applyNoteKind()
     }
     
     func richEditor(_ editor: RichEditorView, contentDidChange content: String) {

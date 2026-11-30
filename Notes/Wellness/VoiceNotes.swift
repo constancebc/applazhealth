@@ -224,6 +224,9 @@ struct VoiceNotesView: View {
     init(scope: String, owner: String? = nil, category: String? = nil, noteID: String? = nil, canRecord: Bool = true, onTranscript: ((String) -> Void)? = nil) {
         _controller = StateObject(wrappedValue: VoiceNoteController(scope: scope, owner: owner, category: category, noteID: noteID)); self.canRecord = canRecord; self.onTranscript = onTranscript
     }
+    init(controller: VoiceNoteController, onTranscript: @escaping (String) -> Void) {
+        _controller = StateObject(wrappedValue: controller); canRecord = true; self.onTranscript = onTranscript
+    }
     private var records: [VoiceRecording] { guard controller.accessGranted else { return [] }; return library.recordings.filter { $0.owner == controller.owner && $0.scope == controller.scope }.sorted { $0.createdAt < $1.createdAt } }
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -273,4 +276,60 @@ enum VoiceScope {
     }
     static func escaped(_ text: String) -> String { text.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;").replacingOccurrences(of: "\n", with: "<br>") }
     static func marker(_ scope: String) -> String { "<span data-applaz-voice-scope=\"\(scope)\" contenteditable=\"false\" aria-hidden=\"true\"></span>" }
+}
+
+enum NoteKind: String, CaseIterable, Identifiable {
+    case text, checklist, voice
+    var id: String { rawValue }
+    var title: String { self == .text ? "Text" : self == .checklist ? "Checklist" : "Voice note" }
+}
+private struct VoicePanelHeight: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+private struct VoiceMeasuredPanel: View {
+    var controller: VoiceNoteController
+    var transcript: (String) -> Void
+    var measured: (CGFloat) -> Void
+    var body: some View {
+        VoiceNotesView(controller: controller, onTranscript: transcript).padding(.vertical, 4).fixedSize(horizontal: false, vertical: true)
+            .background(GeometryReader { proxy in Color.clear.preference(key: VoicePanelHeight.self, value: proxy.size.height) })
+            .onPreferenceChange(VoicePanelHeight.self, perform: measured)
+    }
+}
+@MainActor final class VoiceInlinePanelController: UIViewController {
+    let scope: String
+    private let audio: VoiceNoteController
+    var onTranscript: (String) -> Void
+    var heightChanged: ((CGFloat) -> Void)?
+    init(scope: String, onTranscript: @escaping (String) -> Void) { self.scope = scope; self.audio = VoiceNoteController(scope: scope, owner: nil, category: nil, noteID: nil); self.onTranscript = onTranscript; super.init(nibName: nil, bundle: nil) }
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+    func stopRecording() { audio.stop(); audio.stopPlayback() }
+    override func viewDidLoad() {
+        super.viewDidLoad(); view.backgroundColor = .clear
+        let host = UIHostingController(rootView: VoiceMeasuredPanel(controller: audio, transcript: onTranscript, measured: { [weak self] value in self?.heightChanged?(max(60, value)) }))
+        host.view.backgroundColor = .clear; addChild(host); view.addSubview(host.view); host.view.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([host.view.leadingAnchor.constraint(equalTo: view.leadingAnchor), host.view.trailingAnchor.constraint(equalTo: view.trailingAnchor), host.view.topAnchor.constraint(equalTo: view.topAnchor), host.view.bottomAnchor.constraint(equalTo: view.bottomAnchor)])
+        host.didMove(toParent: self)
+    }
+}
+extension WellnessTextNote {
+    var selectedKind: NoteKind {
+        get {
+            if let kind = noteKind.flatMap(NoteKind.init(rawValue:)) { return kind }
+            let html = richHTML ?? body
+            return html.contains("data-applaz-note-type") ? VoiceScope.kind(in: html) : (isChecklist ? .checklist : .text)
+        }
+        set { noteKind = newValue.rawValue; isChecklist = newValue == .checklist }
+    }
+}
+extension VoiceScope {
+    static func kind(in html: String) -> NoteKind {
+        for kind in NoteKind.allCases where html.contains("data-applaz-note-type=\"" + kind.rawValue + "\"") { return kind }
+        return html.contains("data-layout=\"checklist\"") ? .checklist : .text
+    }
+    static func settingKind(_ kind: NoteKind, in html: String) -> String {
+        let clean = html.replacingOccurrences(of: "<span data-applaz-note-type=\"(?:text|checklist|voice)\"[^>]*></span>", with: "", options: .regularExpression)
+        return clean + "<span data-applaz-note-type=\"" + kind.rawValue + "\" contenteditable=\"false\" aria-hidden=\"true\"></span>"
+    }
 }

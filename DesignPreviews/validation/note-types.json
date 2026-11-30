@@ -1,0 +1,15 @@
+{
+  "version": "1.0.18",
+  "build": 21,
+  "choices": [
+    "Text",
+    "Checklist",
+    "Voice note"
+  ],
+  "nativePreview": "DesignPreviews/voice-notes/note-types.png",
+  "sampleData": true,
+  "simulatorBuild": "passed",
+  "savedKindAndContentPreservation": "passed in native fixture",
+  "recordingIsInline": true,
+  "transcriptionIsSeparate": true
+}
