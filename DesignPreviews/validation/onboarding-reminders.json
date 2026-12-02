@@ -14,9 +14,13 @@
     "daily calendar time and repeats",
     "weekly calendar weekday and repeats",
     "notification title uses checklist name",
-    "notification IDs differ by account"
+    "notification IDs differ by account",
+    "default onboarding answers are empty",
+    "user-written lines become checklist items without sample additions",
+    "goal and weekly notebooks contain no unused empty notes"
   ],
   "physical_iPhone_delivery_tested": false,
   "notification_permission_required": true,
-  "previews_use_sample_answers": true
+  "previews_use_sample_answers": true,
+  "onboarding_inputs": "three empty writing fields; no suggested items or answers"
 }

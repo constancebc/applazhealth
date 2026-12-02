@@ -15,6 +15,12 @@ public func showPreview() {
   answers.nextStep = "Make time for a short walk"
   answers.weekly = ["Plan my meals", "Make time to rest"]
   answers.reflection = "An afternoon outside, just for me."
+  let blank = OnboardingAnswers()
+  precondition(blank.habits.isEmpty && blank.weekly.isEmpty && blank.goal.isEmpty && blank.nextStep.isEmpty && blank.reflection.isEmpty)
+  precondition(OnboardingQuizView<EmptyView>.lines("\n My habit \n\nSecond habit\n") == ["My habit", "Second habit"])
+  var custom = OnboardingAnswers(); custom.habits = ["My daily task"]; custom.goal = "My own goal"; custom.weekly = ["My weekly task"]
+  let customPlan = custom.notebooks()
+  precondition(customPlan[0].notes[0].items.map(\.title) == custom.habits && customPlan[1].notes.count == 1 && customPlan[1].notes[0].body == custom.goal && customPlan[2].notes.count == 1 && customPlan[2].notes[0].items.map(\.title) == custom.weekly)
   let plan = answers.notebooks()
   precondition(plan.count == 3 && plan.allSatisfy { $0.isPrivate == true })
   precondition(Set(plan.map(\.id)).count == 3 && plan.map(\.id) == answers.notebooks().map(\.id))
@@ -58,7 +64,7 @@ public func showPreview() {
   } else {
    let step = Int(mode.replacingOccurrences(of: "quiz-", with: "")) ?? 0
    UserDefaults.standard.set(false, forKey: "ApplazQuizComplete.v1")
-   root = UIHostingController(rootView: NavigationView { OnboardingQuizView(answers: answers, step: step) { Text("Trial screen") } }.navigationViewStyle(.stack))
+   root = UIHostingController(rootView: NavigationView { OnboardingQuizView(answers: OnboardingAnswers(), step: step) { Text("Trial screen") } }.navigationViewStyle(.stack))
   }
   let app = UIApplication.shared.delegate as! AppDelegate
   app.window?.rootViewController = root; app.window?.makeKeyAndVisible()
