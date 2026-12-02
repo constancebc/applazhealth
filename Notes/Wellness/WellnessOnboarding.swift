@@ -71,9 +71,9 @@ struct OnboardingQuizView<Paywall: View>: View {
                     }.padding(.horizontal, 20)
                     ScrollView { VStack(alignment: .leading, spacing: 20) {
                         HStack(spacing: 8) { ForEach(0..<3) { index in Capsule().fill(index <= step ? Color.applazAccent.opacity(0.65) : Color.white.opacity(0.65)).frame(height: 4) } }
-                        Text(step == 0 ? "Write your daily habits" : step == 1 ? "Write one goal" : "Write your weekly tasks")
+                        Text(step == 0 ? "What would you like to make time for each day?" : step == 1 ? "What is a goal you want to work toward?" : "What would you like your week to look like?")
                             .font(.system(size: 26, weight: .medium)).fixedSize(horizontal: false, vertical: true).padding(.top, 22)
-                        Text(step == 0 ? "Write five daily habits. A new checklist row appears as you type." : step == 1 ? "What do you want to achieve? We’ll save your answer as a note." : "Write five weekly tasks. A new checklist row appears as you type.")
+                        Text(step == 0 ? "Think about how you want to feel and what you’d like to make more space for. Write five habits you want to build into your day, in your own words." : step == 1 ? "Think about something that matters to you and a change you’d like to see in your life. Write what you want to achieve and why it matters to you." : "Think about what you want to make time for and what would help you feel good about your week. Write five things you’d like to do regularly, at a pace that works for you.")
                             .font(.system(size: 16)).foregroundColor(.secondary)
                         if step == 1 {
                             ZStack(alignment: .topLeading) {
@@ -116,13 +116,12 @@ struct OnboardingQuizView<Paywall: View>: View {
                             .font(.system(size: 17)).focused($focusedRow, equals: index)
                             .submitLabel(index < 4 ? .next : .done)
                             .onSubmit { focusedRow = index + 1 < (weekly ? weeklyRows.count : habitRows.count) ? index + 1 : nil }
-                            .accessibilityLabel("\(weekly ? "Weekly task" : "Daily habit") \(index + 1) of 5")
+                            .accessibilityLabel("\(weekly ? "Weekly task" : "Daily habit") \(index + 1)")
                     }.frame(minHeight: 56).padding(.horizontal, 16)
                     if index < rows.count - 1 { Divider().opacity(0.3).padding(.leading, 52) }
                 }
             }.padding(.vertical, 4).background(Color.white.opacity(0.65)).cornerRadius(16)
                 .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.applazAccent.opacity(0.15)))
-            Text("\(Self.completedRows(rows).count) of 5 \(weekly ? "tasks" : "habits")").font(.system(size: 13)).foregroundColor(.secondary)
         }
     }
     private func rowBinding(_ index: Int, weekly: Bool) -> Binding<String> {
