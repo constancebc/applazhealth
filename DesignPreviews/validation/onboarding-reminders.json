@@ -17,10 +17,15 @@
     "notification IDs differ by account",
     "default onboarding answers are empty",
     "user-written lines become checklist items without sample additions",
-    "goal and weekly notebooks contain no unused empty notes"
+    "goal and weekly notebooks contain no unused empty notes",
+    "one blank checklist row initially",
+    "each filled last row reveals another blank row",
+    "no sixth onboarding row",
+    "five nonempty items required for checklist pages",
+    "clearing an item reduces completion count"
   ],
   "physical_iPhone_delivery_tested": false,
   "notification_permission_required": true,
   "previews_use_sample_answers": true,
-  "onboarding_inputs": "three empty writing fields; no suggested items or answers"
+  "onboarding_inputs": "daily and weekly start with one empty checkbox row and grow to five; goal is an empty note field"
 }

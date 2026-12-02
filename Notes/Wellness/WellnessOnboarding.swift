@@ -48,20 +48,16 @@ struct OnboardingQuizView<Paywall: View>: View {
     var paywall: () -> Paywall
     @State private var step = 0
     @State private var answers = OnboardingAnswers()
-    @State private var habitsText = ""
-    @State private var weeklyText = ""
+    @State private var habitRows = [""]
+    @State private var weeklyRows = [""]
+    @FocusState private var focusedRow: Int?
     @State private var finished = UserDefaults.standard.bool(forKey: "ApplazQuizComplete.v1")
     @State private var error: String?
     init(answers: OnboardingAnswers = OnboardingAnswers(), step: Int = 0, @ViewBuilder paywall: @escaping () -> Paywall) {
         self.paywall = paywall
         _answers = State(initialValue: answers); _step = State(initialValue: step)
-        _habitsText = State(initialValue: answers.habits.joined(separator: "\n"))
-        _weeklyText = State(initialValue: answers.weekly.joined(separator: "\n"))
-    }
-    private var input: Binding<String> {
-        if step == 0 { return $habitsText }
-        if step == 1 { return $answers.goal }
-        return $weeklyText
+        _habitRows = State(initialValue: Self.startingRows(answers.habits))
+        _weeklyRows = State(initialValue: Self.startingRows(answers.weekly))
     }
     var body: some View {
         Group {
@@ -77,31 +73,78 @@ struct OnboardingQuizView<Paywall: View>: View {
                         HStack(spacing: 8) { ForEach(0..<3) { index in Capsule().fill(index <= step ? Color.applazAccent.opacity(0.65) : Color.white.opacity(0.65)).frame(height: 4) } }
                         Text(step == 0 ? "Write your daily habits" : step == 1 ? "Write one goal" : "Write your weekly tasks")
                             .font(.system(size: 26, weight: .medium)).fixedSize(horizontal: false, vertical: true).padding(.top, 22)
-                        Text(step == 0 ? "Write one habit per line. We’ll turn your words into a daily checklist." : step == 1 ? "What do you want to achieve? We’ll save your answer as a note." : "Write one task per line. We’ll turn your words into a weekly checklist.")
+                        Text(step == 0 ? "Write five daily habits. A new checklist row appears as you type." : step == 1 ? "What do you want to achieve? We’ll save your answer as a note." : "Write five weekly tasks. A new checklist row appears as you type.")
                             .font(.system(size: 16)).foregroundColor(.secondary)
-                        ZStack(alignment: .topLeading) {
-                            TextEditor(text: input).font(.system(size: 17)).frame(height: 200).padding(12)
-                            if input.wrappedValue.isEmpty { Text("Tap here to write…").font(.system(size: 17)).foregroundColor(.secondary).padding(.horizontal, 17).padding(.top, 20).allowsHitTesting(false) }
-                        }.background(Color.white.opacity(0.65)).cornerRadius(16)
-                            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.applazAccent.opacity(0.15)))
-                            .accessibilityLabel(step == 0 ? "Your daily habits" : step == 1 ? "Your goal" : "Your weekly tasks")
+                        if step == 1 {
+                            ZStack(alignment: .topLeading) {
+                                TextEditor(text: $answers.goal).font(.system(size: 17)).frame(height: 200).padding(12)
+                                if answers.goal.isEmpty { Text("Tap here to write…").font(.system(size: 17)).foregroundColor(.secondary).padding(.horizontal, 17).padding(.top, 20).allowsHitTesting(false) }
+                            }.background(Color.white.opacity(0.65)).cornerRadius(16)
+                                .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.applazAccent.opacity(0.15)))
+                                .accessibilityLabel("Your goal")
+                        } else { checklistInput }
                         if let error { Text(error).font(.footnote).foregroundColor(.secondary) }
                     }.padding(24) }
                 }.frame(maxWidth: 560) }
                 .safeAreaInset(edge: .bottom, spacing: 0) { continueButton.frame(maxWidth: 560) }
-                .foregroundColor(.black).tint(.applazAccent).navigationBarHidden(true)
+                .foregroundColor(.black).tint(.applazAccent).navigationBarHidden(true).onChange(of: step) { _ in focusedRow = nil }
             }
         }
     }
     private var continueButton: some View {
         Button(step == 2 ? "Create my notebooks" : "Continue") {
-            answers.habits = Self.lines(habitsText)
-            answers.weekly = Self.lines(weeklyText)
+            answers.habits = Self.completedRows(habitRows)
+            answers.weekly = Self.completedRows(weeklyRows)
             answers.goal = answers.goal.trimmingCharacters(in: .whitespacesAndNewlines)
             if step < 2 { step += 1 }
             else if WellnessStore.shared.installOnboarding(answers) { UserDefaults.standard.set(true, forKey: "ApplazQuizComplete.v1"); finished = true }
             else { error = "Your notebooks couldn’t be saved. Please try again." }
-        }.buttonStyle(ApplazBubbleButtonStyle()).disabled(input.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty).padding(.horizontal, 24).padding(.vertical, 16)
+        }.buttonStyle(ApplazBubbleButtonStyle()).disabled(!canContinue).padding(.horizontal, 24).padding(.vertical, 16)
+    }
+    private var canContinue: Bool {
+        step == 1 ? !answers.goal.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty : Self.completedRows(step == 0 ? habitRows : weeklyRows).count == 5
+    }
+    private var checklistInput: some View {
+        let weekly = step == 2
+        let rows = weekly ? weeklyRows : habitRows
+        return VStack(alignment: .leading, spacing: 12) {
+            VStack(spacing: 0) {
+                ForEach(rows.indices, id: \.self) { index in
+                    HStack(spacing: 14) {
+                        Image(systemName: "square").font(.system(size: 22, weight: .regular)).foregroundColor(.applazAccent).accessibilityHidden(true)
+                        TextField(weekly ? "Write a weekly task" : "Write a daily habit", text: rowBinding(index, weekly: weekly))
+                            .font(.system(size: 17)).focused($focusedRow, equals: index)
+                            .submitLabel(index < 4 ? .next : .done)
+                            .onSubmit { focusedRow = index + 1 < (weekly ? weeklyRows.count : habitRows.count) ? index + 1 : nil }
+                            .accessibilityLabel("\(weekly ? "Weekly task" : "Daily habit") \(index + 1) of 5")
+                    }.frame(minHeight: 56).padding(.horizontal, 16)
+                    if index < rows.count - 1 { Divider().opacity(0.3).padding(.leading, 52) }
+                }
+            }.padding(.vertical, 4).background(Color.white.opacity(0.65)).cornerRadius(16)
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.applazAccent.opacity(0.15)))
+            Text("\(Self.completedRows(rows).count) of 5 \(weekly ? "tasks" : "habits")").font(.system(size: 13)).foregroundColor(.secondary)
+        }
+    }
+    private func rowBinding(_ index: Int, weekly: Bool) -> Binding<String> {
+        Binding(get: { (weekly ? weeklyRows : habitRows)[index] }, set: { value in
+            if weekly { weeklyRows = Self.updatedRows(weeklyRows, index: index, text: value) }
+            else { habitRows = Self.updatedRows(habitRows, index: index, text: value) }
+        })
+    }
+    static func startingRows(_ items: [String]) -> [String] {
+        var rows = Array(items.prefix(5))
+        if rows.isEmpty || (rows.count < 5 && !(rows.last ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) { rows.append("") }
+        return rows
+    }
+    static func updatedRows(_ existing: [String], index: Int, text: String) -> [String] {
+        var rows = existing
+        guard rows.indices.contains(index) else { return rows }
+        rows[index] = text
+        if index == rows.count - 1 && rows.count < 5 && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { rows.append("") }
+        return rows
+    }
+    static func completedRows(_ rows: [String]) -> [String] {
+        rows.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
     }
     static func lines(_ text: String) -> [String] {
         text.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }

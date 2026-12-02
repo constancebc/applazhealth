@@ -15,6 +15,16 @@ public func showPreview() {
   answers.nextStep = "Make time for a short walk"
   answers.weekly = ["Plan my meals", "Make time to rest"]
   answers.reflection = "An afternoon outside, just for me."
+  var growing = OnboardingQuizView<EmptyView>.startingRows([])
+  precondition(growing == [""])
+  for index in 0..<5 {
+   growing = OnboardingQuizView<EmptyView>.updatedRows(growing, index: index, text: "My task \(index + 1)")
+   precondition(growing.count == min(index + 2, 5))
+   precondition(OnboardingQuizView<EmptyView>.completedRows(growing).count == index + 1)
+  }
+  growing = OnboardingQuizView<EmptyView>.updatedRows(growing, index: 2, text: "")
+  precondition(growing.count == 5 && OnboardingQuizView<EmptyView>.completedRows(growing).count == 4)
+  precondition(OnboardingQuizView<EmptyView>.updatedRows([""], index: 0, text: "  ").count == 1)
   let blank = OnboardingAnswers()
   precondition(blank.habits.isEmpty && blank.weekly.isEmpty && blank.goal.isEmpty && blank.nextStep.isEmpty && blank.reflection.isEmpty)
   precondition(OnboardingQuizView<EmptyView>.lines("\n My habit \n\nSecond habit\n") == ["My habit", "Second habit"])
