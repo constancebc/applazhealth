@@ -66,13 +66,13 @@ struct OnboardingQuizView<Paywall: View>: View {
                         HStack(spacing: 8) { ForEach(0..<3) { index in Capsule().fill(index <= step ? Color.applazAccent.opacity(0.65) : Color.white.opacity(0.65)).frame(height: 4) } }
                         Image(systemName: step == 0 ? "checklist" : step == 1 ? "sparkle" : "calendar").font(.system(size: 30, weight: .light)).foregroundColor(.applazAccent).padding(.top, 16)
                         Text(step == 0 ? "A little progress, every day." : step == 1 ? "What are you working toward?" : "Make a little room for you.").font(.system(size: 26, weight: .medium)).fixedSize(horizontal: false, vertical: true)
-                        Text(step == 0 ? "Choose the habits you’d like on your daily checklist." : step == 1 ? "Write one goal and a small step you can take." : "What would make this week feel good?").font(.system(size: 16)).foregroundColor(.secondary)
+                        Text(step == 0 ? "Choose the habits you’d like on your daily checklist." : step == 1 ? "Fill in your goal and the first small step you’ll take." : "Choose a weekly habit and write what you’d like to make time for.").font(.system(size: 16)).foregroundColor(.secondary)
                         if step == 0 {
                             choices(habits, selection: $answers.habits)
                             HStack { TextField("Add your own habit", text: $customHabit).onSubmit(addHabit); Button(action: addHabit) { Image(systemName: "plus.circle").frame(width: 44, height: 44) } }.wellnessField()
                             ForEach(answers.habits.filter { !habits.contains($0) }, id: \.self) { text in Button { answers.habits.removeAll { $0 == text } } label: { Label(text, systemImage: "checkmark.square.fill").frame(maxWidth: .infinity, alignment: .leading).padding(14) }.wellnessCard() }
                         } else if step == 1 {
-                            VStack(alignment: .leading, spacing: 8) { Text("My goal").font(.system(size: 14, weight: .medium)); TextEditor(text: $answers.goal).frame(height: 100).padding(8).background(Color.white.opacity(0.6)).cornerRadius(14) }
+                            VStack(alignment: .leading, spacing: 8) { Text("My goal").font(.system(size: 14, weight: .medium)); ZStack(alignment: .topLeading) { TextEditor(text: $answers.goal).frame(height: 100); if answers.goal.isEmpty { Text("Write your goal here…").foregroundColor(.secondary).padding(.horizontal, 5).padding(.top, 8).allowsHitTesting(false) } }.padding(8).background(Color.white.opacity(0.6)).cornerRadius(14) }
                             TextField("My next small step", text: $answers.nextStep).wellnessField()
                         } else {
                             choices(weekly, selection: $answers.weekly)
@@ -94,7 +94,12 @@ struct OnboardingQuizView<Paywall: View>: View {
             else { error = "Your notebooks couldn’t be saved. Please try again." }
         }.buttonStyle(ApplazBubbleButtonStyle()).disabled(!canContinue).padding(.horizontal, 24).padding(.vertical, 16)
     }
-    private var canContinue: Bool { step == 0 ? !answers.habits.isEmpty || !customHabit.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty : step == 1 ? !answers.goal.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty : !answers.weekly.isEmpty || !customWeekly.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    private var canContinue: Bool {
+        if step == 0 { return !answers.habits.isEmpty || !customHabit.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        if step == 1 { return !answers.goal.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !answers.nextStep.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        return (!answers.weekly.isEmpty || !customWeekly.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) && !answers.reflection.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     private func choices(_ values: [String], selection: Binding<[String]>) -> some View {
         VStack(spacing: 0) { ForEach(values, id: \.self) { value in Button {
             if selection.wrappedValue.contains(value) { selection.wrappedValue.removeAll { $0 == value } } else { selection.wrappedValue.append(value) }

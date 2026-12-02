@@ -44,7 +44,7 @@ struct ChecklistReminder: Codable, Identifiable {
         let token = generation
         await pendingWork?.value
         let granted = try await center.requestAuthorization(options: [.alert, .sound, .badge])
-        guard granted else { throw WellnessAPI.failure("Allow notifications in iPhone Settings to receive checklist reminders.") }
+        guard granted else { throw WellnessAPI.failure("Notifications are turned off for Applaz.") }
         guard token == generation, reminder.owner == owner else { throw WellnessAPI.failure("Your account changed. Reopen the checklist.") }
         try await center.add(Self.request(reminder))
         guard token == generation else { center.removePendingNotificationRequests(withIdentifiers: [reminder.id]); return }
@@ -148,7 +148,6 @@ struct ChecklistReminderView: View {
     @State private var weekday = Calendar.current.component(.weekday, from: Date())
     @State private var error: String?
     @State private var saving = false
-    @State private var denied = false
     var body: some View {
         NavigationView { ZStack { WellnessBackground(); ScrollView { VStack(alignment: .leading, spacing: 22) {
             Text(title).font(.system(size: 20, weight: .medium))
@@ -158,13 +157,11 @@ struct ChecklistReminderView: View {
             Button("Save reminder") { save() }.buttonStyle(ApplazBubbleButtonStyle()).disabled(saving)
             if reminders.reminder(key: key) != nil { Button("Turn off reminder") { do { try reminders.remove(key: key); dismiss() } catch { self.error = error.localizedDescription } }.frame(maxWidth: .infinity, minHeight: 44).disabled(saving) }
             if let error { Text(error).font(.footnote).foregroundColor(.secondary) }
-            if denied { Button("Open iPhone Settings") { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } } }
             Spacer(minLength: 0)
         }.padding(24).frame(maxWidth: 560).frame(maxWidth: .infinity) } }.foregroundColor(.black).tint(.applazAccent).navigationTitle("Checklist reminder").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .navigationBarLeading) { Button("Cancel") { dismiss() }.disabled(saving) } }
         }.navigationViewStyle(.stack).onAppear {
             if let value = reminders.reminder(key: key) { time = Calendar.current.date(from: DateComponents(hour: value.hour, minute: value.minute)) ?? Date(); weekday = value.weekday ?? weekday }
-            Task { denied = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied }
         }
     }
     private func save() {
@@ -172,6 +169,6 @@ struct ChecklistReminderView: View {
         guard owner == (Auth.auth().currentUser?.uid ?? "guest") else { error = "Your account changed. Reopen the checklist."; return }
         let value = ChecklistReminder(owner: owner, key: key, notebookID: notebookID, noteID: noteID, title: title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "My checklist" : title.trimmingCharacters(in: .whitespacesAndNewlines), hour: Calendar.current.component(.hour, from: time), minute: Calendar.current.component(.minute, from: time), weekday: weekly ? weekday : nil, collaborationID: collaborationID)
         saving = true; error = nil
-        Task { do { try await reminders.save(value); dismiss() } catch { self.error = error.localizedDescription; denied = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied }; saving = false }
+        Task { do { try await reminders.save(value); dismiss() } catch { self.error = error.localizedDescription }; saving = false }
     }
 }
