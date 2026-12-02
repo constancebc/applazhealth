@@ -161,6 +161,18 @@ class NoteDetailViewController: UIViewController {
         }
     }
 
+    @objc private func openChecklistReminder() {
+        guard let note else { return }
+        let scope = VoiceScope.forNote(note)
+        if let scope, scope.hasPrefix("health:") {
+            let parts = scope.split(separator: ":").map(String.init)
+            guard parts.count == 3, let stored = WellnessStore.shared.notebooks.first(where: { $0.id == parts[1] })?.notes.first(where: { $0.id == parts[2] }) else { return }
+            present(UIHostingController(rootView: ChecklistReminderView(key: scope, title: stored.title, notebookID: parts[1], noteID: parts[2], weekly: stored.recurrence == "weekly")), animated: true)
+        } else {
+            present(UIHostingController(rootView: ChecklistReminderView(key: scope.map { "legacy:" + $0 } ?? "legacy-note:" + (note.noteKey ?? ""), title: note.noteTitleName ?? "My checklist", weekly: false)), animated: true)
+        }
+    }
+
     @objc private func openVoiceNotes() {
         guard let note, let owner = note.user_id, let scope = VoiceScope.forNote(note) else { return }
         let screen = VoiceNotesView(scope: scope, owner: owner, category: note.parentCategoryKey, noteID: note.noteKey, canRecord: false)
@@ -190,6 +202,10 @@ class NoteDetailViewController: UIViewController {
         let scope = WellnessPresentation.noteChatScope(note)
         askButton.isHidden = scope == nil
         let owner = Auth.auth().currentUser?.uid ?? SocialUserModel.current?.ref.key
+        if owner != nil, note.user_id == owner, VoiceScope.kind(in: note.noteDescriptionText ?? "") == .checklist {
+            navigationItem.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "bell"), style: .plain, target: self, action: #selector(openChecklistReminder))
+            navigationItem.rightBarButtonItem?.accessibilityLabel = "Checklist reminder"
+        } else { navigationItem.rightBarButtonItem = nil }
         if owner != nil, note.user_id == owner, scope != nil, inlineAI == nil {
             let panel = AIInlinePanelController(title: "Ask about this note", scope: { [weak self] in
                 guard let note = self?.note else { return .note("") }

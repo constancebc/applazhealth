@@ -102,6 +102,7 @@ struct CollaborationMembersView: View {
             let decoded = try JSONDecoder().decode([CollaborativeNotebook].self, from: JSONSerialization.data(withJSONObject: response["notebooks"] ?? []))
             if uid == Auth.auth().currentUser?.uid {
                 notebooks = decoded
+                ChecklistReminders.shared.reconcileCollaborations(decoded)
                 let events = (response["alerts"] as? [[String: Any]] ?? []).compactMap { value -> NotificationList? in
                     guard let type = value["type"] as? String, let actor = value["actorID"] as? String, let notebookID = value["notebookID"] as? String else { return nil }
                     guard type == "notebookInvite" || type == "notebookAccepted" else { return nil }
@@ -293,6 +294,7 @@ struct CollaborativeNoteEditor: View {
     @State private var saving = false
     @State private var error: String?
     @State private var photoPicker = false
+    @State private var reminder = false
     @State private var lastSavedData: Data?
     @State private var recoveredDraft: WellnessTextNote?
     @State private var draftSaved = false
@@ -341,14 +343,17 @@ struct CollaborativeNoteEditor: View {
             if let error { Text(error).font(.footnote) }
             InlineAIChat(scope: .note(note.title + "\n" + note.body, key: "collaboration-note:" + notebookID + ":" + note.id), title: "Ask about this note", compact: true)
         }.padding(20) }}.foregroundColor(.black).tint(.applazAccent).navigationTitle("Add Note").navigationBarTitleDisplayMode(.inline).navigationBarHidden(false)
-            .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button { Task { await save() } } label: { Image(systemName: "square.and.arrow.down") }.accessibilityLabel("Save note").disabled(saving) } }
+            .toolbar { ToolbarItem(placement: .navigationBarTrailing) { HStack(spacing: 16) { if note.isChecklist && note.recurrence != "once" { Button { reminder = true } label: { Image(systemName: "bell") }.accessibilityLabel("Checklist reminder") }; Button { Task { await save() } } label: { Image(systemName: "square.and.arrow.down") }.accessibilityLabel("Save note").disabled(saving) } } }
+            .sheet(isPresented: $reminder) { ChecklistReminderView(key: "collaboration:" + notebookID + ":" + note.id, title: note.title, weekly: note.recurrence == "weekly", collaborationID: notebookID) }
             .sheet(isPresented: $photoPicker) { MealPhotoPicker { image in if let data = ApplazImagePayload.jpeg(from: image) { if note.attachments == nil { note.attachments = [] }; note.attachments?.append(data.base64EncodedString()) } } }
             .onAppear {
                 if let shared = CollaborationStore.shared.notebooks.first(where: { $0.id == notebookID }), shared.kind == "legacy", VoiceScope.existing(in: note.richHTML ?? note.body) == nil {
                     note.richHTML = (note.richHTML ?? note.body) + VoiceScope.marker("voice-" + note.id)
                 }
             }
+            .onChange(of: note.title) { value in ChecklistReminders.shared.updateTitle(key: "collaboration:" + notebookID + ":" + note.id, title: value) }
             .onChange(of: note.selectedKind) { value in
+                if value != .checklist { try? ChecklistReminders.shared.remove(key: "collaboration:" + notebookID + ":" + note.id) }
                 if let shared = CollaborationStore.shared.notebooks.first(where: { $0.id == notebookID }), shared.kind == "legacy" {
                     note.richHTML = VoiceScope.settingKind(value, in: note.richHTML ?? note.body)
                 }

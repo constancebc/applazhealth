@@ -835,6 +835,7 @@ extension ProfileViewController {
     func deleteNotesCategories(indexPath: IndexPath) {
         if !(UserDefaults.standard.bool(forKey: Guest_Key)) {
             let note = notes[indexPath.row]
+            ChecklistReminders.shared.removeLegacyNotebook(note)
             database.deleteFromDatabase(category: note.categoryKey, title: nil)
             self.getNotesAllCategories()
         } else {

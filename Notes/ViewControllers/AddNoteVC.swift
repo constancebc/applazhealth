@@ -75,6 +75,7 @@ enum Vibration : UInt {
 
 class AddNoteVC: UIViewController, UITextFieldDelegate, UIPickerViewDelegate, UIPickerViewDataSource, UINavigationControllerDelegate {
     private let backSwipeGuard = ApplazBackSwipeGuard()
+    private let reminderButton = UIButton(type: .system)
     
     //MARK:- OBJECTS & OUTLETS
     
@@ -155,6 +156,8 @@ class AddNoteVC: UIViewController, UITextFieldDelegate, UIPickerViewDelegate, UI
 
     @objc private func autosaveDraft() {
         guard !didSubmitNote, let draftURL else { return }
+        if let scope = VoiceScope.existing(in: strDescription) { ChecklistReminders.shared.updateTitle(key: "legacy:" + scope, title: txtNoteTitle.text ?? "My checklist") }
+        else if let noteID = dictSelectedNote["Note Key"] as? String { ChecklistReminders.shared.updateTitle(key: "legacy-note:" + noteID, title: txtNoteTitle.text ?? "My checklist") }
         let draft = ["title": txtNoteTitle.text ?? "", "notebook": txtSelectNoteCategory.text ?? "", "categoryKey": categoryKey, "private": String(newNotebookIsPrivate), "html": strDescription]
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
@@ -258,6 +261,14 @@ class AddNoteVC: UIViewController, UITextFieldDelegate, UIPickerViewDelegate, UI
         self.btnSaveNote.configuration = saveStyle
         self.btnSaveNote.tintColor = ApplazAppearance.accent
         self.btnSaveNote.accessibilityLabel = "Save Note"
+        if let header = btnSaveNote.superview {
+            reminderButton.setImage(UIImage(systemName: "bell", withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .regular)), for: .normal)
+            reminderButton.tintColor = ApplazAppearance.accent; reminderButton.accessibilityLabel = "Checklist reminder"
+            reminderButton.addTarget(self, action: #selector(showChecklistReminder), for: .touchUpInside)
+            header.addSubview(reminderButton); reminderButton.translatesAutoresizingMaskIntoConstraints = false
+            NSLayoutConstraint.activate([reminderButton.trailingAnchor.constraint(equalTo: btnSaveNote.leadingAnchor, constant: -4), reminderButton.centerYAnchor.constraint(equalTo: btnSaveNote.centerYAnchor), reminderButton.widthAnchor.constraint(equalToConstant: 44), reminderButton.heightAnchor.constraint(equalToConstant: 44)])
+            reminderButton.isHidden = true
+        }
         camereBtn = RichEditorOptionItem(image: UIImage(systemName: "camera"), title: "") { [weak self] toolbar in
             self?.showPhotoOptions()
             return
@@ -365,6 +376,7 @@ class AddNoteVC: UIViewController, UITextFieldDelegate, UIPickerViewDelegate, UI
         let voice = noteLayoutControl.selectedSegmentIndex == 2
         let checklist = noteLayoutControl.selectedSegmentIndex == 1
         addChecklistButton.isHidden = !checklist
+        reminderButton.isHidden = !checklist
         editorView.isHidden = voice; editorHeight?.constant = voice ? 0 : 300
         editorTop?.isActive = false; checklistEditorTop?.isActive = false
         if checklist { checklistEditorTop?.isActive = true } else { editorTop?.isActive = true }
@@ -387,11 +399,28 @@ class AddNoteVC: UIViewController, UITextFieldDelegate, UIPickerViewDelegate, UI
         }
         view.setNeedsLayout()
     }
+    @objc private func showChecklistReminder() {
+        view.endEditing(true)
+        let key: String
+        if let scope = VoiceScope.existing(in: editorView.html) { key = "legacy:" + scope }
+        else if let noteID = dictSelectedNote["Note Key"] as? String, !noteID.isEmpty { key = "legacy-note:" + noteID }
+        else {
+            let scope = "voice-" + UUID().uuidString
+            editorView.html += VoiceScope.marker(scope); strDescription = editorView.html; autosaveDraft(); key = "legacy:" + scope
+        }
+        let screen = ChecklistReminderView(key: key, title: txtNoteTitle.text ?? "My checklist", weekly: false)
+        present(UIHostingController(rootView: screen), animated: true)
+    }
+
     @objc private func changeNoteLayout() {
         let checklist = noteLayoutControl.selectedSegmentIndex == 1
         let kind: NoteKind = noteLayoutControl.selectedSegmentIndex == 2 ? .voice : checklist ? .checklist : .text
         editorView.html = VoiceScope.settingKind(kind, in: editorView.html); strDescription = editorView.html
         applyNoteKind(); autosaveDraft()
+        if kind != .checklist {
+            if let scope = VoiceScope.existing(in: editorView.html) { try? ChecklistReminders.shared.remove(key: "legacy:" + scope) }
+            if let id = dictSelectedNote["Note Key"] as? String { try? ChecklistReminders.shared.remove(key: "legacy-note:" + id) }
+        }
         if kind == .voice { view.endEditing(true); return }
         let flag = checklist ? "true" : "false"
         editorView.runJS("""

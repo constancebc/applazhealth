@@ -444,6 +444,7 @@ class NoteCategoryListVC: UIViewController, UITableViewDelegate, UITableViewData
     func deleteNotesCategories() {
         if !(UserDefaults.standard.bool(forKey: Guest_Key)) {
             let note = notes[self.selectedIndexForDelete!]
+            ChecklistReminders.shared.removeLegacyNotebook(note)
             database.deleteFromDatabase(category: note.categoryKey, title: nil)
             self.getNotesAllCategories()
         } else {

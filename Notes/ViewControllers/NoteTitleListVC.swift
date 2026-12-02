@@ -532,6 +532,10 @@ class NoteTitleListVC: UIViewController, UITableViewDataSource, UITableViewDeleg
     //MARK:- DELETE NOTE'S CATEGORIES
     
     func deleteNote() {
+        if let index = selectedIndexForDelete, notesBody.indices.contains(index) {
+            if let scope = VoiceScope.existing(in: notesBody[index].descriptionText ?? "") { try? ChecklistReminders.shared.remove(key: "legacy:" + scope) }
+            if let id = notesBody[index].noteKey { try? ChecklistReminders.shared.remove(key: "legacy-note:" + id) }
+        }
         if !(UserDefaults.standard.bool(forKey: Guest_Key)) {
             let note = notesBody[self.selectedIndexForDelete!]
             guard let categoryKey = noteDictionary["CategoryKey"] as? String, !categoryKey.isEmpty,

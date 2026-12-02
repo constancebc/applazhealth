@@ -160,7 +160,9 @@ enum WellnessTemplate: String, CaseIterable, Identifiable {
             document.notebooks[0].updatedAt = Date(timeIntervalSince1970: 0)
             persistLocal()
         }
+        claimOnboardingIfNeeded()
         refreshStarterGuides()
+        ChecklistReminders.shared.activate(owner: account, notebooks: notebooks)
         Task { await sync() }
     }
     private func refreshStarterGuides() {
@@ -183,9 +185,26 @@ enum WellnessTemplate: String, CaseIterable, Identifiable {
             saveGeneration = UUID(); persistLocal()
         }
     }
+    @discardableResult func installOnboarding(_ answers: OnboardingAnswers) -> Bool {
+        switchAccount(Auth.auth().currentUser?.uid ?? "guest")
+        document.notebooks.removeAll { $0.id == "start-here-v1" && $0.updatedAt.timeIntervalSince1970 == 0 }
+        for notebook in answers.notebooks() where !document.notebooks.contains(where: { $0.id == notebook.id }) { document.notebooks.append(notebook) }
+        changed()
+        if localSaveSucceeded && account != "guest" { UserDefaults.standard.set(account, forKey: "ApplazOnboardingOwner.v1") }
+        return localSaveSucceeded
+    }
+    private func claimOnboardingIfNeeded() {
+        guard account != "guest", UserDefaults.standard.string(forKey: "ApplazOnboardingOwner.v1") == nil, let guest = guestDocument else { return }
+        let built = guest.notebooks.filter { $0.id.hasPrefix("onboarding-") && !$0.isDeleted }
+        guard !built.isEmpty else { return }
+        document.notebooks.removeAll { $0.id == "start-here-v1" && $0.updatedAt.timeIntervalSince1970 == 0 }
+        for notebook in built where !document.notebooks.contains(where: { $0.id == notebook.id }) { document.notebooks.append(notebook) }
+        persistLocal()
+        if localSaveSucceeded { UserDefaults.standard.set(account, forKey: "ApplazOnboardingOwner.v1") }
+    }
     var hasGuestWork: Bool {
         guard account != "guest", let guest = guestDocument else { return false }
-        return guest.notebooks.contains { !$0.isDeleted && $0.id != "start-here-v1" } || guest.meals.contains { !$0.isDeleted }
+        return guest.notebooks.contains { candidate in !candidate.isDeleted && candidate.id != "start-here-v1" && !document.notebooks.contains(where: { $0.id == candidate.id }) } || guest.meals.contains { candidate in !candidate.isDeleted && !document.meals.contains(where: { $0.id == candidate.id }) }
     }
     private var guestDocument: WellnessDocument? {
         let name = Data("guest".utf8).base64EncodedString() + ".json"
@@ -213,7 +232,7 @@ enum WellnessTemplate: String, CaseIterable, Identifiable {
     }
     func update(_ notebook: WellnessNotebook) {
         guard let i = document.notebooks.firstIndex(where: { $0.id == notebook.id }) else { return }
-        var value = notebook; value.updatedAt = Date(); value.lastCheckinDay = WellnessDate.day(Date()); value.lastCheckinWeek = WellnessDate.week(Date()); document.notebooks[i] = value; changed()
+        var value = notebook; value.updatedAt = Date(); value.lastCheckinDay = WellnessDate.day(Date()); value.lastCheckinWeek = WellnessDate.week(Date()); document.notebooks[i] = value; changed(); ChecklistReminders.shared.reconcile(notebooks: notebooks)
     }
     func toggle(_ itemID: String, notebookID: String, date: Date) {
         guard var n = notebooks.first(where: { $0.id == notebookID }), let i = n.items.firstIndex(where: { $0.id == itemID }) else { return }
@@ -284,7 +303,8 @@ enum WellnessTemplate: String, CaseIterable, Identifiable {
                     if let i = merged.meals.firstIndex(where: { $0.id == m.id }) { if m.updatedAt > merged.meals[i].updatedAt { merged.meals[i] = m } }
                     else { merged.meals.append(m) }
                 }
-                document = merged; refreshStarterGuides(); persistLocal()
+                document = merged
+                ChecklistReminders.shared.reconcile(notebooks: notebooks); refreshStarterGuides(); persistLocal()
                 if response["photoStorageFull"] as? Bool == true {
                     syncMessage = "Your notes are still syncing. Your photo and voice storage is full. Delete a few photos or voice notes to make room for more."
                     CloudSaveWarning.report(WellnessAPI.failure("Media storage is full."), key: "photos:" + owner, savedLocally: localSaveSucceeded)

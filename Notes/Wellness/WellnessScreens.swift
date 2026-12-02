@@ -402,6 +402,7 @@ struct WellnessNoteEditor: View {
     @State private var task = ""
     @State private var date = Date()
     @State private var chat = false
+    @State private var reminder = false
     @State private var loaded = false
     @State private var editingItem: HabitItem?
     @State private var editingDetails = false
@@ -480,6 +481,7 @@ struct WellnessNoteEditor: View {
         }.padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 32) }}.foregroundColor(.black).tint(.applazAccent).navigationTitle(note?.workoutDays != nil ? title : "Add Note").navigationBarTitleDisplayMode(.inline).navigationBarHidden(false)
             .toolbar { ToolbarItem(placement: .navigationBarTrailing) {
                 HStack(spacing: 16) {
+                    if note?.isChecklist == true && note?.recurrence != "once" { Button { reminder = true } label: { Image(systemName: "bell") }.accessibilityLabel("Checklist reminder") }
                     if note?.isChecklist == true { Button { editingDetails = true } label: { Image(systemName: "slider.horizontal.3") }.accessibilityLabel("Note options") }
                     Button { save() } label: { Image(systemName: "square.and.arrow.down") }.accessibilityLabel("Save note")
                 }
@@ -487,6 +489,7 @@ struct WellnessNoteEditor: View {
             .onAppear { guard !loaded else { return }; title = note?.title ?? ""; loadReflection(); loaded = true }
             .onChange(of: date) { _ in loadReflection() }
             .sheet(isPresented: $chat) { AIChatView(context: "", scope: .healthNote(notebookID: notebookID, noteID: noteID, title: title + " note", context: "\(title)\n\(text)\n" + (note?.items.map { "\($0.title): \($0.checked(on: date) ? "complete" : "not checked")" }.joined(separator: "\n") ?? ""))) }
+            .sheet(isPresented: $reminder) { ChecklistReminderView(key: "health:" + notebookID + ":" + noteID, title: title, notebookID: notebookID, noteID: noteID, weekly: note?.recurrence == "weekly") }
             .sheet(isPresented: $editingDetails) {
                 NavigationView { Form {
                     TextField("Title", text: $title).onChange(of: title) { _ in save() }

@@ -1,0 +1,22 @@
+{
+  "configuration": "Debug iOS Simulator arm64",
+  "build": "passed",
+  "checks": [
+    "three personalized private notebooks",
+    "unique stable notebook IDs",
+    "chosen daily habits preserved",
+    "goal and reflection text preserved",
+    "daily and weekly checklist recurrence",
+    "private notebooks survive serialization",
+    "onboarding install is idempotent",
+    "first signed-in account receives onboarding notebooks",
+    "second account does not receive another account\u2019s onboarding notebooks",
+    "daily calendar time and repeats",
+    "weekly calendar weekday and repeats",
+    "notification title uses checklist name",
+    "notification IDs differ by account"
+  ],
+  "physical_iPhone_delivery_tested": false,
+  "notification_permission_required": true,
+  "previews_use_sample_answers": true
+}

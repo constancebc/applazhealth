@@ -112,6 +112,10 @@ extension AppDelegate {
 extension AppDelegate {
     
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
+        if response.notification.request.content.userInfo["applazChecklistReminder"] as? Bool == true {
+            Task { @MainActor in ChecklistReminders.open(response.notification.request.content.userInfo) }
+            completionHandler(); return
+        }
         messageReceived(response.notification.request.content.userInfo)
         completionHandler()
     }
@@ -121,6 +125,10 @@ extension AppDelegate {
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         
         let userInfo = notification.request.content.userInfo
+        if userInfo["applazChecklistReminder"] as? Bool == true {
+            guard userInfo["recipientID"] as? String == (Auth.auth().currentUser?.uid ?? "guest") else { completionHandler([]); return }
+            completionHandler([.banner, .sound]); return
+        }
         guard let recipient = userInfo["recipientID"] as? String, recipient == Auth.auth().currentUser?.uid else { completionHandler([]); return }
         ApplazActivityInbox.shared.start()
         completionHandler([.alert, .badge, .sound])
