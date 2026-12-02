@@ -246,6 +246,11 @@ class ProfileViewController: UICollectionViewController {
         edgesForExtendedLayout = []
         moreBtn.image = UIImage(systemName: "ellipsis", withConfiguration: UIImage.SymbolConfiguration(pointSize: 21, weight: .regular))
         moreBtn.tintColor = ApplazAppearance.accent
+        let refresh = UIRefreshControl()
+        refresh.tintColor = ApplazAppearance.accent
+        refresh.addTarget(self, action: #selector(refreshProfile), for: .valueChanged)
+        collectionView.refreshControl = refresh
+        collectionView.alwaysBounceVertical = true
         collectionView.backgroundColor = .clear
         collectionView.backgroundView = ApplazAlignedBackdropView(frame: collectionView.bounds)
         collectionView.contentInsetAdjustmentBehavior = .always
@@ -810,10 +815,17 @@ extension ProfileViewController {
 extension ProfileViewController {
 
     //MARK:- GET NOTE'S ALL CATEGORIES
+    @objc private func refreshProfile() {
+        guard let target = displayedUserID else { collectionView.refreshControl?.endRefreshing(); return }
+        observeProfileChanges()
+        getNotesAllCategories(specificUserId: target)
+    }
+
     func getNotesAllCategories(specificUserId: String? = nil) {
         database.getData(specificUserId: specificUserId) { (arrayOfNotes) in
             DispatchQueue.main.async {
                 self.notes = arrayOfNotes.filter { !($0.isPrivateNote ?? false) }
+                self.collectionView.refreshControl?.endRefreshing()
                 self.collectionView.reloadData()
             }
         }

@@ -104,3 +104,15 @@ test("verified international prices activate the same weekly product", () => {
     assert.equal(p.verifiedPeriod({...transaction, currency, price: 3990}).capacity, 100);
   }
 });
+
+test("journal photo transcription stays distinct from meal estimation", () => {
+  const input = {question: "Transcribe", context: "", requestID: "aaaaaaaa-bbbb-cccc-dddd", image: Buffer.from([255, 216, 0]).toString("base64"), photoText: true};
+  const parsed = p.requestPayload(input);
+  assert.equal(parsed.photoText, true);
+  assert.equal(parsed.meal, false);
+  assert.equal(parsed.cost, 2);
+  assert.equal(parsed.structured, false);
+  assert.notEqual(parsed.digest, p.requestPayload({...input, photoText: false, meal: true}).digest);
+  assert.throws(() => p.requestPayload({...input, meal: true}));
+  assert.throws(() => p.requestPayload({...input, image: undefined}));
+});

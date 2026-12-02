@@ -486,7 +486,7 @@ struct WellnessNoteEditor: View {
             } }
             .onAppear { guard !loaded else { return }; title = note?.title ?? ""; loadReflection(); loaded = true }
             .onChange(of: date) { _ in loadReflection() }
-            .sheet(isPresented: $chat) { AIChatView(context: "\(title)\n\(text)\n" + (note?.items.map { "\($0.title): \($0.checked(on: date) ? "complete" : "not checked")" }.joined(separator: "\n") ?? "")) }
+            .sheet(isPresented: $chat) { AIChatView(context: "", scope: .healthNote(notebookID: notebookID, noteID: noteID, title: title + " note", context: "\(title)\n\(text)\n" + (note?.items.map { "\($0.title): \($0.checked(on: date) ? "complete" : "not checked")" }.joined(separator: "\n") ?? ""))) }
             .sheet(isPresented: $editingDetails) {
                 NavigationView { Form {
                     TextField("Title", text: $title).onChange(of: title) { _ in save() }
@@ -550,8 +550,8 @@ struct AIChatView: View {
     var scope: AIScope? = nil
     var body: some View {
         NavigationView { ZStack { WellnessBackground(); ScrollView {
-            InlineAIChat(scope: scope ?? .note(context), openingQuestion: openingQuestion).padding(20)
-        }}.navigationTitle("Ask Applaz").navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .navigationBarLeading) { Button("Done") { dismiss() } } } }.navigationViewStyle(.stack)
+            InlineAIChat(scope: scope ?? .note(context), title: scope?.title ?? "Ask my notebooks", openingQuestion: openingQuestion).padding(20)
+        }}.navigationTitle(scope?.title ?? "Ask Applaz").navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .navigationBarLeading) { Button("Done") { dismiss() } } } }.navigationViewStyle(.stack)
     }
 }
 struct WellnessInsightsView: View {

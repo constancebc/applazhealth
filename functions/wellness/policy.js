@@ -32,14 +32,17 @@ function requestPayload(data) {
   if (Buffer.byteLength(question) > 3000 || Buffer.byteLength(context) > 12000) fail("Select a shorter note or question.");
   if (!question && !data.image) fail("Write a question or choose a meal photo.");
   const meal = data.meal === true;
+  const photoText = data.photoText === true;
+  if (meal && photoText) fail("Choose a meal estimate or photo transcription.");
+  if (photoText && !data.image) fail("Choose a journal photo to transcribe.");
   let image;
   if (data.image) {
-    if (!meal || typeof data.image !== "string" || data.image.length > 26668 || !/^[A-Za-z0-9+/]*={0,2}$/.test(data.image)) fail("Invalid meal photo.");
+    if ((!meal && !photoText) || typeof data.image !== "string" || data.image.length > 26668 || !/^[A-Za-z0-9+/]*={0,2}$/.test(data.image)) fail("Invalid photo.");
     image = Buffer.from(data.image, "base64");
-    if (!image.length || image.length > 20000 || image[0] !== 255 || image[1] !== 216) fail("Meal photos must be JPEG and at most 20 KB.");
+    if (!image.length || image.length > 20000 || image[0] !== 255 || image[1] !== 216) fail("Photos must be JPEG and at most 20 KB.");
   }
   if (!/^[A-Za-z0-9-]{16,64}$/.test(data.requestID || "")) fail("Invalid request identity.");
-  const structured = data.structured === true && !meal;
+  const structured = data.structured === true && !meal && !photoText;
   const metrics = structured ? (data.metrics || []) : [];
   if (!Array.isArray(metrics) || metrics.length > 5 || Buffer.byteLength(context + JSON.stringify(metrics)) > (structured ? 9500 : 12000)) fail("Select a shorter note or chart period.");
   const metricIDs = new Set();
@@ -48,8 +51,8 @@ function requestPayload(data) {
     metricIDs.add(metric.id);
     if (metric.points.some(p => typeof p.label !== "string" || p.label.length > 80 || !Number.isFinite(p.value) || Math.abs(p.value) > 10000000)) fail("Invalid chart values.");
   }
-  return {question, context, image, meal, structured, metrics, cost: image ? 2 : 1, requestID: data.requestID,
-    digest: crypto.createHash("sha256").update(JSON.stringify({question, context, meal, structured, metrics, image: data.image || ""})).digest("hex")};
+  return {question, context, image, meal, photoText, structured, metrics, cost: image ? 2 : 1, requestID: data.requestID,
+    digest: crypto.createHash("sha256").update(JSON.stringify({question, context, meal, photoText, structured, metrics, image: data.image || ""})).digest("hex")};
 }
 function mergeDocument(current = {}, incoming) {
   if (!incoming || !Array.isArray(incoming.notebooks) || !Array.isArray(incoming.meals)) fail("Invalid notebook data.");

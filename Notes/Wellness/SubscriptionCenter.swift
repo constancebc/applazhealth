@@ -231,12 +231,13 @@ import Security
         if let balance = result["balance"] as? [String: Any] { apply(balance) }
         return result
     }
-    func ask(question: String, context: String, image: Data? = nil, meal: Bool = false, metrics: [AIMetric] = [], structured: Bool = false, expectedUID: String? = nil) async throws -> [String: Any] {
+    func ask(question: String, context: String, image: Data? = nil, meal: Bool = false, photoText: Bool = false, metrics: [AIMetric] = [], structured: Bool = false, expectedUID: String? = nil) async throws -> [String: Any] {
         guard let owner = Auth.auth().currentUser?.uid else { throw WellnessAPI.failure("Sign in to use AI.") }
         if let expectedUID, expectedUID != owner { throw WellnessAPI.failure("Your account changed. Reopen this chat.") }
         guard hasAppleSubscription else { throw WellnessAPI.failure("Applaz Plus includes AI chat, insights and meal estimates. Subscribe or restore a purchase to continue.") }
         try await ensureAIConsent(for: owner)
         var payload: [String: Any] = ["question": question, "context": String(decoding: context.utf8.prefix(11000), as: UTF8.self), "meal": meal, "requestID": UUID().uuidString]
+        if photoText { payload["photoText"] = true }
         if structured {
             payload["structured"] = true
             payload["context"] = String(decoding: context.utf8.prefix(5800), as: UTF8.self)

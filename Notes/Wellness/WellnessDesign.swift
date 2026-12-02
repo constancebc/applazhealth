@@ -74,7 +74,7 @@ final class WellnessHostingController<Content: View>: UIHostingController<Conten
         let body = html.setAttributetext(fontsize: 16, fontName: "AvenirNext-Regular")?.string ?? html
         let context = (own ? "My note: " : "Public note: ") + (note.noteTitleName ?? "") + "\n" + body
         let key = note.noteKey.map { own ? "regular-note:" + $0 : "public-note:" + (note.user_id ?? "") + ":" + (note.parentCategoryKey ?? "") + ":" + $0 }
-        return .note(context, key: key)
+        return .note(context, key: key, title: (note.noteTitleName?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false ? note.noteTitleName! : "Untitled") + " note")
     }
     static func publicNoteChat(_ note: NoteList, from controller: UIViewController) {
         guard let scope = noteChatScope(note) else { return }

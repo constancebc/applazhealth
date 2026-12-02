@@ -130,6 +130,7 @@
 		863770AA7850424090EA84A0 /* Notes/Wellness/WellnessScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 248110FEB48E4E08A96EBF70 /* Notes/Wellness/WellnessScreens.swift */; };
 		9316F720F9F44EFDB7BAE4D9 /* Notes/Wellness/WellnessModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BF6274E138141CAB5270252 /* Notes/Wellness/WellnessModels.swift */; };
 		9E910DE2D054430A86ECB7B5 /* Notes/Wellness/SubscriptionCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 472B5BED89E240C08F30460E /* Notes/Wellness/SubscriptionCenter.swift */; };
+		A836273D0000000000000021 /* Notes/Wellness/VoiceNotes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A836273D0000000000000020 /* Notes/Wellness/VoiceNotes.swift */; };
 		A839ACE02CD4FAE1006DFD7F /* NotesViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A839ACDF2CD4FAD9006DFD7F /* NotesViewController.swift */; };
 		A839ACE22CD4FB04006DFD7F /* NoteCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = A839ACE12CD4FB02006DFD7F /* NoteCell.swift */; };
 		A839ACE42CD4FB12006DFD7F /* NoteList.swift in Sources */ = {isa = PBXBuildFile; fileRef = A839ACE32CD4FB0F006DFD7F /* NoteList.swift */; };
@@ -150,7 +151,6 @@
 		D29654A2C1B445CF9480502C /* Notes/Wellness/MealDiaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74848677C066486E99929A5B /* Notes/Wellness/MealDiaryView.swift */; };
 		E7BCD447FF484C648E087B47 /* Notes/Wellness/WellnessRichEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4380AD875A44DF187700C05 /* Notes/Wellness/WellnessRichEditor.swift */; };
 		FCCC9C9F228E4F158D2700DE /* Notes/Wellness/WellnessOnboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = D86CEA98785C4D7CA7AC113D /* Notes/Wellness/WellnessOnboarding.swift */; };
-		A836273D0000000000000021 /* VoiceNotes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A836273D0000000000000020 /* VoiceNotes.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -290,6 +290,7 @@
 		82E88332204564E5003E3171 /* CustomTextField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomTextField.swift; sourceTree = "<group>"; };
 		88DF8D2C2EDEB8DF741A7784 /* Pods_Notes.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Notes.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		968B417524A0AFC1007E4F83 /* AppleAuth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleAuth.swift; sourceTree = "<group>"; };
+		A836273D0000000000000020 /* Notes/Wellness/VoiceNotes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notes/Wellness/VoiceNotes.swift; sourceTree = SOURCE_ROOT; };
 		A839ACDF2CD4FAD9006DFD7F /* NotesViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesViewController.swift; sourceTree = "<group>"; };
 		A839ACE12CD4FB02006DFD7F /* NoteCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteCell.swift; sourceTree = "<group>"; };
 		A839ACE32CD4FB0F006DFD7F /* NoteList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteList.swift; sourceTree = "<group>"; };
@@ -319,7 +320,6 @@
 		D86CEA98785C4D7CA7AC113D /* Notes/Wellness/WellnessOnboarding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notes/Wellness/WellnessOnboarding.swift; sourceTree = SOURCE_ROOT; };
 		DF261EABB02ED3151D67B7A3 /* Pods-Notes.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Notes.debug.xcconfig"; path = "Target Support Files/Pods-Notes/Pods-Notes.debug.xcconfig"; sourceTree = "<group>"; };
 		F4380AD875A44DF187700C05 /* Notes/Wellness/WellnessRichEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notes/Wellness/WellnessRichEditor.swift; sourceTree = SOURCE_ROOT; };
-		A836273D0000000000000020 /* VoiceNotes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notes/Wellness/VoiceNotes.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -495,7 +495,7 @@
 			isa = PBXGroup;
 			children = (
 				F4380AD875A44DF187700C05 /* Notes/Wellness/WellnessRichEditor.swift */,
-				A836273D0000000000000020 /* VoiceNotes.swift */,
+				A836273D0000000000000020 /* Notes/Wellness/VoiceNotes.swift */,
 				40415E10A9284E2FBBBB918E /* Notes/Wellness/AIWorkspace.swift */,
 				D86CEA98785C4D7CA7AC113D /* Notes/Wellness/WellnessOnboarding.swift */,
 				248110FEB48E4E08A96EBF70 /* Notes/Wellness/WellnessScreens.swift */,
@@ -1089,7 +1089,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				E7BCD447FF484C648E087B47 /* Notes/Wellness/WellnessRichEditor.swift in Sources */,
-				A836273D0000000000000021 /* VoiceNotes.swift in Sources */,
+				A836273D0000000000000021 /* Notes/Wellness/VoiceNotes.swift in Sources */,
 				2FFCFC23228D462BA8DD7CC7 /* Notes/Wellness/AIWorkspace.swift in Sources */,
 				FCCC9C9F228E4F158D2700DE /* Notes/Wellness/WellnessOnboarding.swift in Sources */,
 				863770AA7850424090EA84A0 /* Notes/Wellness/WellnessScreens.swift in Sources */,
@@ -1248,7 +1248,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.18;
+				MARKETING_VERSION = 1.0.19;
 				ONLY_ACTIVE_ARCH = YES;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
@@ -1390,7 +1390,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.18;
+				MARKETING_VERSION = 1.0.19;
 				ONLY_ACTIVE_ARCH = NO;
 				OTHER_LDFLAGS = (
 					"$(inherited)",

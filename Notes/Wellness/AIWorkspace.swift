@@ -48,9 +48,9 @@ struct AIScope: Codable, Identifiable {
     static func healthNote(notebookID: String, noteID: String, title: String, context: String) -> AIScope {
         AIScope(key: "wellness-note:" + notebookID + ":" + noteID, title: title, fixedContext: context, wellnessID: notebookID, noteID: noteID)
     }
-    static func note(_ context: String, key: String? = nil) -> AIScope {
+    static func note(_ context: String, key: String? = nil, title: String = "This note") -> AIScope {
         let hash = SHA256.hash(data: Data(context.utf8)).prefix(10).map { String(format: "%02x", $0) }.joined()
-        return AIScope(key: key ?? "note:" + hash, title: "This note", fixedContext: context)
+        return AIScope(key: key ?? "note:" + hash, title: title, fixedContext: context)
     }
 }
 struct AIConversation: Codable, Identifiable {
@@ -606,7 +606,7 @@ private struct AIUIKitPanel: View {
             }
             if scope().includeAll {
                 InlineAIChat(scope: scope(), title: title, compact: true, scopeProvider: scope, overview: true)
-            } else { InlineAIChat(scope: scope(), title: title, compact: true, scopeProvider: scope) }
+            } else { InlineAIChat(scope: scope(), title: title == "Ask about this note" && scope().title != "This note" ? scope().title : title, compact: true, scopeProvider: scope) }
         }.tint(.applazAccent).padding(.horizontal, 16).padding(.vertical, 12).fixedSize(horizontal: false, vertical: true)
             .background(GeometryReader { geo in Color.clear.preference(key: AIInlineHeight.self, value: geo.size.height) })
             .onPreferenceChange(AIInlineHeight.self, perform: measured)

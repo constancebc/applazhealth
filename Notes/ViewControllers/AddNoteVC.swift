@@ -259,7 +259,7 @@ class AddNoteVC: UIViewController, UITextFieldDelegate, UIPickerViewDelegate, UI
         self.btnSaveNote.tintColor = ApplazAppearance.accent
         self.btnSaveNote.accessibilityLabel = "Save Note"
         camereBtn = RichEditorOptionItem(image: UIImage(systemName: "camera"), title: "") { [weak self] toolbar in
-            self?.openPhotos()
+            self?.showPhotoOptions()
             return
         }
         
@@ -345,7 +345,7 @@ class AddNoteVC: UIViewController, UITextFieldDelegate, UIPickerViewDelegate, UI
         let panel = AIInlinePanelController(title: "Ask about this note", scope: { [weak self] in
             guard let self else { return .note("") }
             let key = self.dictSelectedNote["Note Key"] as? String ?? self.aiDraftScopeID
-            return .note((self.txtNoteTitle.text ?? "") + "\n" + self.editorView.html, key: "regular-note:" + key)
+            return .note((self.txtNoteTitle.text ?? "") + "\n" + self.editorView.html, key: "regular-note:" + key, title: ((self.txtNoteTitle.text ?? "").isEmpty ? "Untitled" : self.txtNoteTitle.text!) + " note")
         })
         inlineAI = panel; addChild(panel); container.addSubview(panel.view); panel.view.translatesAutoresizingMaskIntoConstraints = false; panel.didMove(toParent: self)
         let height = panel.view.heightAnchor.constraint(equalToConstant: 240); inlineAIHeight = height
@@ -486,6 +486,29 @@ class AddNoteVC: UIViewController, UITextFieldDelegate, UIPickerViewDelegate, UI
     override func didReceiveMemoryWarning() {
         super.didReceiveMemoryWarning()
     }
+    private func showPhotoOptions() {
+        view.endEditing(true)
+        let menu = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
+        menu.addAction(UIAlertAction(title: "Add photo", style: .default) { [weak self] _ in self?.openPhotos() })
+        menu.addAction(UIAlertAction(title: "Transcribe photo", style: .default) { [weak self] _ in
+            guard let self else { return }
+            let owner = Auth.auth().currentUser?.uid
+            let screen = JournalPhotoTranscriptionView { [weak self] image, text, complete in
+                guard let self, let owner, Auth.auth().currentUser?.uid == owner else { complete(false); return }
+                self.upload(photo: image) { success in
+                    guard success, Auth.auth().currentUser?.uid == owner else { complete(false); return }
+                    self.editorView.html += "<p>" + VoiceScope.escaped(text) + "</p>"
+                    self.strDescription = self.editorView.html; self.autosaveDraft(); complete(true)
+                }
+            }
+            self.present(UIHostingController(rootView: screen), animated: true)
+        })
+        menu.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        menu.popoverPresentationController?.sourceView = editorView
+        menu.popoverPresentationController?.sourceRect = CGRect(x: editorView.bounds.midX, y: editorView.bounds.maxY, width: 1, height: 1)
+        present(menu, animated: true)
+    }
+
     private func openPhotos() {
         let status = PHPhotoLibrary.authorizationStatus()
         

@@ -13,7 +13,7 @@ import FirebaseAuthUI
 import FirebaseDatabaseUI
 import GoogleMobileAds
 
-class ChatViewController : UIViewController, GADBannerViewDelegate {
+class ChatViewController : UIViewController, GADBannerViewDelegate, UIGestureRecognizerDelegate {
     
     @IBOutlet weak var keyboardConstraint: NSLayoutConstraint!
     @IBOutlet weak var bannerHeightConstraint: NSLayoutConstraint!
@@ -65,6 +65,10 @@ class ChatViewController : UIViewController, GADBannerViewDelegate {
         super.viewDidLoad()
         edgesForExtendedLayout = [.top, .bottom]
         updateChatHeader()
+        let dismissKeyboard = UITapGestureRecognizer(target: self, action: #selector(dismissMessageKeyboard))
+        dismissKeyboard.cancelsTouchesInView = false
+        dismissKeyboard.delegate = self
+        view.addGestureRecognizer(dismissKeyboard)
         textView?.font = ApplazAppearance.font(16)
         textView?.textColor = ApplazAppearance.ink
         textView?.backgroundColor = .clear
@@ -108,6 +112,12 @@ class ChatViewController : UIViewController, GADBannerViewDelegate {
         }
     }
     
+    @objc private func dismissMessageKeyboard() { view.endEditing(true) }
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        if let composer = textView?.superview, let target = touch.view, target.isDescendant(of: composer) { return false }
+        return true
+    }
+
     func adViewDidReceiveAd(_ bannerView: GADBannerView) {
         print(bannerView.debugDescription)
     }

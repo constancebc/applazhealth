@@ -40,8 +40,8 @@ enum ApplazAppearance {
         UIBarButtonItem.appearance().setTitleTextAttributes([.font: font(16, weight: .medium)], for: .normal)
 
         let tabs = UITabBarAppearance()
-        tabs.configureWithDefaultBackground()
-        tabs.backgroundColor = surface
+        tabs.configureWithTransparentBackground()
+        tabs.backgroundColor = .clear
         for item in [tabs.stackedLayoutAppearance, tabs.inlineLayoutAppearance, tabs.compactInlineLayoutAppearance] {
             item.normal.titleTextAttributes = [.font: font(11)]
             item.selected.titleTextAttributes = [.font: font(11, weight: .medium)]

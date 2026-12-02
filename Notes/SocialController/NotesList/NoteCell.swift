@@ -215,7 +215,7 @@ class NoteCell: UITableViewCell, UITextFieldDelegate {
         descriptionLabel.attributedText = (note.noteDescriptionText)?.setAttributetext(fontsize: Double(descriptionLabel.font.pointSize), fontName: "AvenirNext-Regular")
         
         usernameLabel.text = note.nameUser
-        notebookLabel.text = (note.parentCategoryName ?? "Notebook") + " · Public"
+        notebookLabel.text = note.parentCategoryName ?? "Notebook"
         readMoreButton.isHidden = (descriptionLabel.attributedText?.string.count ?? 0) < 140
 
         if let image = note.photo, let url = URL(string: image) {

@@ -38,15 +38,30 @@ struct WellnessNotePhotos: View {
     var notebookID: String
     var noteID: String
     @State private var picker = false
+    @State private var transcription = false
     @State private var error: String?
     private var photos: [String] { store.notebooks.first { $0.id == notebookID }?.notes.first { $0.id == noteID }?.attachments ?? [] }
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Button { picker = true } label: { Label("Add photo", systemImage: "photo") }.font(.subheadline)
+            HStack(spacing: 20) {
+                Button { picker = true } label: { Label("Add photo", systemImage: "photo") }
+                Button { transcription = true } label: { Label("Transcribe photo", systemImage: "text.viewfinder") }
+            }.font(.subheadline)
             ScrollView(.horizontal, showsIndicators: false) { HStack { ForEach(Array(photos.enumerated()), id: \.offset) { index, encoded in
                 if let data = Data(base64Encoded: encoded), let image = UIImage(data: data) { Image(uiImage: image).resizable().scaledToFill().frame(width: 110, height: 110).clipped().cornerRadius(12).contextMenu { Button("Remove photo", role: .destructive) { update { $0.remove(at: index) } } } }
             } } }
             if let error { Text(error).font(.caption) }
+        }.sheet(isPresented: $transcription) {
+            JournalPhotoTranscriptionView { image, text, complete in
+                guard let data = ApplazImagePayload.jpeg(from: image), var notebook = store.notebooks.first(where: { $0.id == notebookID }), let index = notebook.notes.firstIndex(where: { $0.id == noteID }) else { complete(false); return }
+                VoiceLibrary.shared.activate()
+                guard data.count <= VoiceLibrary.shared.availableBytes else { CloudSaveWarning.report(WellnessAPI.failure("Media storage is full."), key: "photo-picker", savedLocally: true); complete(false); return }
+                notebook.notes[index].attachments = (notebook.notes[index].attachments ?? []) + [data.base64EncodedString()]
+                let html = notebook.notes[index].richHTML ?? VoiceScope.escaped(notebook.notes[index].body)
+                notebook.notes[index].body += (notebook.notes[index].body.isEmpty ? "" : "\n") + text
+                notebook.notes[index].richHTML = html + "<p>" + VoiceScope.escaped(text) + "</p>"
+                store.update(notebook); complete(true)
+            }
         }.sheet(isPresented: $picker) { MealPhotoPicker { image in
             guard let data = ApplazImagePayload.jpeg(from: image) else { error = "This photo couldn’t be prepared. Please choose another."; return }
             VoiceLibrary.shared.activate()
