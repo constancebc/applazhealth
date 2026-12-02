@@ -73,7 +73,7 @@ struct OnboardingQuizView<Paywall: View>: View {
                         HStack(spacing: 8) { ForEach(0..<3) { index in Capsule().fill(index <= step ? Color.applazAccent.opacity(0.65) : Color.white.opacity(0.65)).frame(height: 4) } }
                         Text(step == 0 ? "What would you like to make time for each day?" : step == 1 ? "What is a goal you want to work toward?" : "What would you like your week to look like?")
                             .font(.system(size: 26, weight: .medium)).fixedSize(horizontal: false, vertical: true).padding(.top, 22)
-                        Text(step == 0 ? "Think about how you want to feel and what you’d like to make more space for. Write five habits you want to build into your day, in your own words." : step == 1 ? "Think about something that matters to you and a change you’d like to see in your life. Write what you want to achieve and why it matters to you." : "Think about what you want to make time for and what would help you feel good about your week. Write five things you’d like to do regularly, at a pace that works for you.")
+                        Text(step == 0 ? "Think about how you want to feel and what you’d like to make more space for. Write five habits you want to build into your day." : step == 1 ? "Think about something that matters to you and a change you’d like to see in your life. Write what you want to achieve." : "Think about what you want to make time for and what would help you feel good about your week. Write five things you’d like to do regularly.")
                             .font(.system(size: 16)).foregroundColor(.secondary)
                         if step == 1 {
                             ZStack(alignment: .topLeading) {
