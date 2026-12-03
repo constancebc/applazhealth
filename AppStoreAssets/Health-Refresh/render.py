@@ -68,7 +68,13 @@ for folder,w,h in [('iphone-medium-1206x2622',1206,2622),('ipad-2064x2752',2064,
   else:centered(im,title,round(h*.045),w*(.065 if tablet else .078))
   path=(OLD/source) if source=='newsfeed.png' else NATIVE/source
   if i==4:
-   d=ImageDraw.Draw(im);rw=round(w*(.60 if tablet else .83));x=(w-rw)//2;y=round(h*(.195 if tablet else .175));rh=round(h*(.145 if tablet else .16))
+   device=phone(path,round(w*(.46 if tablet else .72))).rotate(-12,resample=Image.Resampling.BICUBIC,expand=True)
+   phone_y=round(h*(.43 if tablet else .38))
+   d=ImageDraw.Draw(im);rw=round(w*(.60 if tablet else .83));x=(w-rw)//2;y=round(h*.175);rh=round(h*(.145 if tablet else .16))
+   if tablet:
+    header_bottom=d.multiline_textbbox((w/2,round(h*.045)),title,font=font(w*.065),anchor='ma',align='center',spacing=round(w*.065*.05))[3]
+    phone_top=phone_y+device.getbbox()[1]
+    y=round((header_bottom+phone_top-rh)/2)
    d.rounded_rectangle((x,y,x+rw,y+rh),radius=round(w*.035),fill=(255,255,255,200),outline=(255,255,255,235),width=2)
    fs=w*(.024 if tablet else .032); f=font(fs,False)
    for star in range(5):
@@ -79,8 +85,7 @@ for folder,w,h in [('iphone-medium-1206x2622',1206,2622),('ipad-2064x2752',2064,
    quote='I love the app! The features are so good and i love it.'
    d.multiline_text((x+w*.035,y+h*.078),wrapped(quote,f,rw-w*.07),font=f,fill='#34343a',spacing=round(fs*.2))
    d.text((x+rw-w*.035,y+rh-h*.014),'iphoneuser323',font=font(w*.023,False),fill='#65656b',anchor='rs')
-   device=phone(path,round(w*(.46 if tablet else .72))).rotate(-12,resample=Image.Resampling.BICUBIC,expand=True)
-   place(im,device,(w-device.width)//2,round(h*(.43 if tablet else .38)))
+   place(im,device,(w-device.width)//2,phone_y)
   else:
    sw=round(w*(.44 if tablet else .75));device=phone(path,sw)
    y=h-device.height-round(h*.03)
