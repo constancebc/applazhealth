@@ -68,9 +68,9 @@ for folder,w,h in [('iphone-medium-1206x2622',1206,2622),('ipad-2064x2752',2064,
   else:centered(im,title,round(h*.045),w*(.065 if tablet else .078))
   path=(OLD/source) if source=='newsfeed.png' else NATIVE/source
   if i==4:
-   d=ImageDraw.Draw(im);rw=round(w*(.60 if tablet else .83));x=(w-rw)//2;y=round(h*.175);rh=round(h*(.18 if tablet else .16))
+   d=ImageDraw.Draw(im);rw=round(w*(.60 if tablet else .83));x=(w-rw)//2;y=round(h*(.195 if tablet else .175));rh=round(h*(.145 if tablet else .16))
    d.rounded_rectangle((x,y,x+rw,y+rh),radius=round(w*.035),fill=(255,255,255,200),outline=(255,255,255,235),width=2)
-   fs=w*(.026 if tablet else .032); f=font(fs,False)
+   fs=w*(.024 if tablet else .032); f=font(fs,False)
    for star in range(5):
     cx=x+w*.05+star*w*.045;cy=y+h*.03;r=w*.018
     points=[(cx+math.sin(k*math.pi/5)*(r if k%2==0 else r*.43),cy-math.cos(k*math.pi/5)*(r if k%2==0 else r*.43)) for k in range(10)]
@@ -80,7 +80,7 @@ for folder,w,h in [('iphone-medium-1206x2622',1206,2622),('ipad-2064x2752',2064,
    d.multiline_text((x+w*.035,y+h*.078),wrapped(quote,f,rw-w*.07),font=f,fill='#34343a',spacing=round(fs*.2))
    d.text((x+rw-w*.035,y+rh-h*.014),'iphoneuser323',font=font(w*.023,False),fill='#65656b',anchor='rs')
    device=phone(path,round(w*(.46 if tablet else .72))).rotate(-12,resample=Image.Resampling.BICUBIC,expand=True)
-   place(im,device,(w-device.width)//2,round(h*.38))
+   place(im,device,(w-device.width)//2,round(h*(.43 if tablet else .38)))
   else:
    sw=round(w*(.44 if tablet else .75));device=phone(path,sw)
    y=h-device.height-round(h*.03)
