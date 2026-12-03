@@ -52,7 +52,7 @@ def wrapped(text,f,width):
   if f.getlength(trial)>width and line:lines.append(line);line=word
   else:line=trial
  return '\n'.join(lines+[line])
-SLIDES=[('01-goal-tracking','#1\nGoal Tracking App','notebooks.png'),('02-daily-habits','Build Your\nHabits','checklist.png'),('03-ask-notebooks','Ask Your\nNotebooks','note-chat.png'),('04-insights','See Your\nProgress','insights.png'),('05-what-people-say','What People\nAre Saying','checklist.png')]
+SLIDES=[('01-goal-tracking','#1\nGoal Tracking App','notebooks.png'),('02-daily-habits','Build Daily\nHabits','checklist.png'),('03-ask-notebooks','Chat With\nNotes','note-chat.png'),('04-insights','Track\nProgress','insights.png'),('05-what-people-say','What People\nAre Saying','checklist.png')]
 records=[]
 for folder,w,h in [('iphone-medium-1206x2622',1206,2622),('ipad-2064x2752',2064,2752)]:
  dest=OUT/folder;dest.mkdir(parents=True,exist_ok=True)
@@ -61,7 +61,9 @@ for folder,w,h in [('iphone-medium-1206x2622',1206,2622),('ipad-2064x2752',2064,
   im=background(w,h); tablet=w>1500
   if i==0:
    centered(im,title,round(h*.045),w*(.064 if tablet else .069))
-   laurel(im,w*.13,h*.105,w*.19,-1);laurel(im,w*.87,h*.105,w*.19,1)
+   text_width=font(w*(.064 if tablet else .069)).getlength("Goal Tracking App")
+   left=(w-text_width)/2-w*.02
+   laurel(im,left,h*.105,w*.19,-1);laurel(im,w-left,h*.105,w*.19,1)
   else:centered(im,title,round(h*.045),w*(.065 if tablet else .078))
   path=(OLD/source) if source=='newsfeed.png' else NATIVE/source
   if i==4:
