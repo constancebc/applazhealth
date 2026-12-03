@@ -228,6 +228,8 @@ struct VoiceNotesView: View {
     var onTranscript: ((String) -> Void)?
     @State private var reviewedText = ""
     @State private var reviewing = false
+    @State private var editingRecording: VoiceRecording?
+    @State private var editError: String?
     init(scope: String, owner: String? = nil, category: String? = nil, noteID: String? = nil, canRecord: Bool = true, onTranscript: ((String) -> Void)? = nil) {
         _controller = StateObject(wrappedValue: VoiceNoteController(scope: scope, owner: owner, category: category, noteID: noteID)); self.canRecord = canRecord; self.onTranscript = onTranscript
     }
@@ -246,13 +248,14 @@ struct VoiceNotesView: View {
                 VStack(alignment: .leading, spacing: 9) {
                     HStack(spacing: 12) {
                         Button { Task { await controller.play(record) } } label: { Image(systemName: controller.playing == record.id ? "stop.circle" : "play.circle").font(.system(size: 28)).frame(width: 44, height: 44) }.accessibilityLabel(controller.playing == record.id ? "Stop voice note" : "Play voice note")
-                        VStack(alignment: .leading, spacing: 3) { Text("Voice note").font(.system(size: 15, weight: .medium)); Text("\(Int(record.duration) / 60):\(String(format: "%02d", Int(record.duration) % 60))\(record.pending ? " · Saved on this device" : "")").font(.system(size: 12)).foregroundColor(.secondary) }
+                        VStack(alignment: .leading, spacing: 3) { Text("Voice note").font(.system(size: 15, weight: .medium)); Text("\(Int(record.duration) / 60):\(String(format: "%02d", Int(record.duration) % 60))").font(.system(size: 12)).foregroundColor(.secondary) }
                         Spacer()
                         if canRecord { Menu { Button("Delete voice note", role: .destructive) { Task { await controller.remove(record) } } } label: { Image(systemName: "ellipsis").frame(width: 44, height: 44) } }
                     }
                     if let transcript = record.transcript {
                         Text(transcript).font(.system(size: 14)).foregroundColor(.black).textSelection(.enabled)
-                        if onTranscript != nil { Button("Review & add to note") { reviewedText = transcript; reviewing = true }.font(.system(size: 13)) }
+                        if controller.canTranscribe(record) { Button("Edit transcript") { editingRecording = record; reviewedText = transcript; reviewing = true }.font(.system(size: 13)) }
+                        if onTranscript != nil { Button("Review & add to note") { editingRecording = nil; reviewedText = transcript; reviewing = true }.font(.system(size: 13)) }
                     } else if controller.canTranscribe(record) {
                         Button { Task { await controller.transcribe(record) } } label: { Label("Transcribe", systemImage: "sparkles") }.font(.system(size: 13)).disabled(controller.working || controller.recording)
                     }
@@ -266,7 +269,7 @@ struct VoiceNotesView: View {
             .onDisappear { controller.stop(); controller.stopPlayback() }
             .onChange(of: controller.error) { value in if let value { CloudSaveWarning.report(WellnessAPI.failure(value), key: "voice-storage", savedLocally: true) } }
             .sheet(isPresented: $controller.paywall) { NavigationView { SubscriptionWelcomeView(onClose: { controller.paywall = false }, onPurchased: { controller.paywall = false }) } }
-            .sheet(isPresented: $reviewing) { NavigationView { VStack { TextEditor(text: $reviewedText).padding(); Button("Add to note") { onTranscript?(reviewedText); reviewing = false }.buttonStyle(ApplazBubbleButtonStyle()).padding() }.navigationTitle("Transcript").navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .navigationBarLeading) { Button("Cancel") { reviewing = false } } } } }
+            .sheet(isPresented: $reviewing) { NavigationView { VStack { TextEditor(text: $reviewedText).padding(); if let editError { Text(editError).font(.caption) }; Button(editingRecording == nil ? "Add to note" : "Save transcript") { if var recording = editingRecording { do { recording.transcript = reviewedText; try library.save(recording); reviewing = false } catch { editError = error.localizedDescription } } else { onTranscript?(reviewedText); reviewing = false } }.buttonStyle(ApplazBubbleButtonStyle()).padding() }.navigationTitle("Transcript").navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .navigationBarLeading) { Button("Cancel") { reviewing = false } } } } }
     }
 }
 

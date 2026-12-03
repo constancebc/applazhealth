@@ -520,7 +520,7 @@ final class NewNotebookViewController: UIViewController {
         visibilityLabel.font = ApplazAppearance.font(15, weight: .medium)
         visibilityLabel.textColor = ApplazAppearance.ink
         visibilityControl.accessibilityIdentifier = "NewNotebookVisibility"
-        visibilityControl.selectedSegmentIndex = 0
+        visibilityControl.selectedSegmentIndex = 1
         visibilityControl.selectedSegmentTintColor = UIColor.white.withAlphaComponent(0.9)
         visibilityControl.backgroundColor = ApplazAppearance.surface
         visibilityControl.setTitleTextAttributes([.font: ApplazAppearance.font(16, weight: .medium), .foregroundColor: ApplazAppearance.ink], for: .normal)

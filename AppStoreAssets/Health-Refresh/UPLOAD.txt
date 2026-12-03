@@ -1,18 +1,13 @@
-APPLAZ — GOALS DELIVERED
-Final health design · build 1.0.14 (9)
+Current App Store screenshots
 
-Use individual PNGs from the matching folder:
-- iphone-1320x2868: iPhone with Dynamic Island (large display).
-- iphone-medium-1206x2622: iPhone with Dynamic Island (medium display).
-- ipad-2064x2752: iPad 13-inch display.
-Each set contains the same seven features. Overview contact sheets are for review only.
-Official accepted dimensions and no-alpha rule:
-https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications
+Exactly five iPhone PNGs: iphone-medium-1206x2622
+Exactly five iPad PNGs: ipad-2064x2752
 
-All upload images are opaque RGB PNGs. iPad captures use the native iPad layout; they are not enlarged phone screens. Captures use fictional local sample records while Firebase is offline. No real user information or production credentials are included.
+Combined download: ../Applaz-Health-App-Store-Screenshots.zip
+Overview images are previews and are not upload files.
 
-The app's AI, private cloud sync, health publishing and subscription features still require the deployment and activation documented in docs/Applaz-Plus-activation.md. Prepare these listing assets now; complete live feature validation before submitting a release that advertises them.
+All ten images are opaque RGB PNGs. Every panel uses the requested black iPhone frame. The iPad-size artwork uses the same phone presentation, on a 2064 × 2752 canvas. The first panel uses the requested “#1 Goal Tracking App” heading. The fifth includes the supplied five-star review by iphoneuser323 and a diagonal phone.
 
-The app icon is unchanged by this screenshot refresh. Its current black brand bars remain in the app asset catalog.
+These are native app screenshots with fictional local sample data. The source captures are retained in DesignPreviews/dec3-fixes. The app icon is unchanged.
 
-Re-rendering: install Pillow, then run render.py with the native-captures directory as its argument. The source native captures and validation.json are retained here. Do not upload native-captures or overview sheets as the marketing screenshot set.
+Re-render: install Pillow, then run render.py.

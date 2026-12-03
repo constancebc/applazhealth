@@ -33,8 +33,16 @@ struct WellnessNavigationBar: View {
     }
 }
 final class WellnessHostingController<Content: View>: UIHostingController<Content> {
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .clear
+        edgesForExtendedLayout = .all
+        extendedLayoutIncludesOpaqueBars = true
+    }
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        navigationController?.view.backgroundColor = .clear
+        navigationController?.extendedLayoutIncludesOpaqueBars = true
         navigationController?.setNavigationBarHidden(true, animated: animated)
     }
 }
@@ -155,7 +163,7 @@ struct WellnessMenuModifier: ViewModifier {
                     else { home.openSocialTab(index) }
                 }
             }
-        }
+        }.background(WellnessBackground())
     }
 }
 struct WellnessBottomMenu: View {

@@ -25,17 +25,17 @@ struct AIThinkingOrb: View {
     var body: some View {
         ZStack {
             AIStarOrbShape(morph: morph)
-                .fill(RadialGradient(colors: [.white.opacity(0.95), Color(red: 0.82, green: 0.83, blue: 1).opacity(0.65), Color.applazAccent.opacity(0.3)], center: .topLeading, startRadius: 0, endRadius: size))
-            AIStarOrbShape(morph: morph).fill(LinearGradient(colors: [.clear, Color.pink.opacity(0.13), Color.cyan.opacity(0.2)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .fill(RadialGradient(colors: [.white.opacity(0.95), Color(red: 0.73, green: 0.86, blue: 1).opacity(0.45), Color(red: 1, green: 0.83, blue: 0.69).opacity(0.32)], center: .topLeading, startRadius: 0, endRadius: size))
+            AIStarOrbShape(morph: morph).fill(LinearGradient(colors: [.clear, Color(red: 1, green: 0.86, blue: 0.75).opacity(0.18), Color(red: 0.69, green: 0.84, blue: 0.99).opacity(0.25)], startPoint: .topLeading, endPoint: .bottomTrailing))
             Ellipse().fill(.white.opacity(0.9)).frame(width: size * 0.42, height: size * 0.15)
                 .blur(radius: size * 0.035).rotationEffect(.degrees(-30)).offset(x: -size * 0.1, y: -size * 0.22)
                 .mask(AIStarOrbShape(morph: morph))
             AIStarOrbShape(morph: morph).stroke(Color.white.opacity(0.8), lineWidth: 1)
             Image(systemName: "sparkle").font(.system(size: size * 0.22, weight: .light))
-                .foregroundColor(.applazAccent.opacity(0.6)).opacity(breathe ? 0.35 : 0.8)
+                .foregroundColor(.applazAccent.opacity(0.38)).opacity(breathe ? 0.3 : 0.65)
         }.frame(width: size, height: size)
             .scaleEffect(breathe ? 1.04 : 0.9)
-            .shadow(color: .purple.opacity(breathe ? 0.2 : 0.08), radius: breathe ? size * 0.18 : size * 0.06)
+            .shadow(color: Color(red: 0.65, green: 0.79, blue: 0.88).opacity(breathe ? 0.18 : 0.06), radius: breathe ? size * 0.18 : size * 0.06)
             .accessibilityLabel("AI is thinking").accessibilityIdentifier("AIThinkingOrb")
             .onAppear { if !reduceMotion { withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) { breathe = true } } }
     }
@@ -51,7 +51,7 @@ struct SubscriptionWelcomeView: View {
             WellnessBackground()
             VStack(spacing: 0) {
               ScrollView {
-                VStack(spacing: 18) {
+                VStack(spacing: 12) {
                     HStack {
                         Button(action: onClose) { Image(systemName: "xmark").font(.system(size: 17)).frame(width: 44, height: 44) }
                             .accessibilityLabel("Continue without subscribing")
@@ -60,15 +60,15 @@ struct SubscriptionWelcomeView: View {
                         Spacer()
                         Color.clear.frame(width: 44, height: 44)
                     }
-                    SubscriptionNotebookPreview().frame(height: 248).accessibilityHidden(true)
+                    SubscriptionNotebookPreview().frame(height: 218).accessibilityHidden(true)
                     VStack(spacing: 6) {
                         Text("Reach your goals.").font(.system(size: 26, weight: .semibold))
                         Text("Your everyday plans, with a little more insight.")
                             .font(.system(size: 15)).foregroundColor(.black.opacity(0.65)).multilineTextAlignment(.center)
                     }
-                    VStack(alignment: .leading, spacing: 13) {
-                        feature("checklist", "Make room for your routines", "Checklists and health templates for your day.")
-                        feature("sparkles", "Ask your notebooks", "Chat with your notes and spot your patterns.")
+                    VStack(alignment: .leading, spacing: 10) {
+                        feature("checklist", "Make room for your routines", "Checklists and health templates.")
+                        feature("sparkles", "Ask your notebooks", "Chat with your notes.")
                         feature("camera", "Keep meals simple", "Calorie estimates from words or a photo.")
                     }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
                         .background(Color.white.opacity(0.52)).clipShape(RoundedRectangle(cornerRadius: 20))
@@ -151,7 +151,7 @@ struct SubscriptionWelcomeView: View {
     private var renewalText: String {
         guard subscription.product != nil else { return "Apple will show the price and subscription terms before you confirm." }
         return subscription.eligibleTrial
-            ? "No charge today. After your free week, renews at \(subscription.price)/week unless canceled at least 24 hours before renewal. Manage or cancel in Apple Account settings."
+            ? "Your payment method won’t be charged until your free trial ends. Then renews at \(subscription.price)/week unless canceled at least 24 hours before renewal. Manage or cancel in Apple Account settings."
             : "Renews at \(subscription.price)/week unless canceled at least 24 hours before renewal. Manage or cancel in Apple Account settings."
     }
 }
@@ -288,6 +288,7 @@ struct WellnessLibraryView: View {
                     }.buttonStyle(.plain)
                 }
                 if store.hasGuestWork { Button("Copy my guest work into this account") { importGuest = true }.font(.footnote) }
+                AIChatHistoryList()
                 InlineAIChat(scope: .all, title: "Ask my notebooks", compact: true, overview: true)
                 NavigationLink("Consistency & insights", destination: WellnessInsightsView())
                 NavigationLink("My food diary", destination: MealDiaryView())
@@ -370,7 +371,6 @@ struct WellnessNotebookView: View {
                 }.font(.system(size: 14)).foregroundColor(.applazAccent)
                 InlineAIChat(scope: .wellness(notebookID, title: notebook.name), title: "Ask this notebook", compact: true)
                 if notebook.kind == "food" { NavigationLink("Meals & daily tally", destination: MealDiaryView()) }
-                NavigationLink("Find my patterns", destination: WellnessInsightsView())
             }
         }.padding(20) }}.foregroundColor(.black).tint(.applazAccent).navigationTitle(notebook?.name ?? "").navigationBarTitleDisplayMode(.inline).navigationBarHidden(false)
             .toolbar {
@@ -406,6 +406,8 @@ struct WellnessNoteEditor: View {
     @State private var loaded = false
     @State private var editingItem: HabitItem?
     @State private var editingDetails = false
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var currentDay = Calendar.current.startOfDay(for: Date())
     private var note: WellnessTextNote? { store.notebooks.first { $0.id == notebookID }?.notes.first { $0.id == noteID } }
     var body: some View {
         ZStack { WellnessBackground(); ScrollView { VStack(alignment: .leading, spacing: 16) {
@@ -419,7 +421,7 @@ struct WellnessNoteEditor: View {
                 ForEach(NoteKind.allCases) { kind in Text(kind.title).tag(kind) }
             }.pickerStyle(.segmented).accessibilityIdentifier("NoteLayout")
             if note?.selectedKind != .voice {
-            if note?.workoutDays != nil { WorkoutWeekStrip(date: $date, scheduled: note?.workoutDays ?? []) }
+            if note?.isChecklist == true && note?.recurrence != "once" { WorkoutWeekStrip(date: $date, scheduled: note?.workoutDays ?? []) }
             if note?.isChecklist != true && note?.recurrence == "weekly" { DatePicker("Week", selection: $date, displayedComponents: .date) }
             if let note, note.isChecklist {
                 if note.workoutDays == nil {
@@ -465,7 +467,7 @@ struct WellnessNoteEditor: View {
                     WellnessRichEditor(html: Binding(get: { note?.richHTML ?? note?.body ?? "" }, set: { value in mutate { $0.richHTML = value; $0.body = value.replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression) } })).frame(height: 260).cornerRadius(14)
                 }
             }.wellnessCard()
-            WellnessNotePhotos(notebookID: notebookID, noteID: noteID)
+            WellnessNotePhotos(notebookID: notebookID, noteID: noteID, onTranscript: note?.isChecklist == true || note?.recurrence == "weekly" ? { value in text += (text.isEmpty ? "" : "\n") + value; save() } : nil)
             } else {
             VoiceNotesView(scope: "health:\(notebookID):\(noteID)") { transcript in
                 if note?.isChecklist == true || note?.recurrence == "weekly" { text += (text.isEmpty ? "" : "\n") + transcript; save() }
@@ -477,16 +479,17 @@ struct WellnessNoteEditor: View {
                 TextField("My next small step", text: Binding(get: { note?.nextSteps?[WellnessDate.week(date)] ?? "" }, set: { value in mutate { var steps = $0.nextSteps ?? [:]; steps[WellnessDate.week(date)] = value; $0.nextSteps = steps } })).padding(12).background(Color.white.opacity(0.6)).cornerRadius(12)
             }
             InlineAIChat(scope: .healthNote(notebookID: notebookID, noteID: noteID, title: title, context: "\(title)\n\(note?.isChecklist == true ? text : note?.body ?? text)"), title: "Ask about this note", compact: true)
-            Text("Saved automatically on this device").font(.caption).foregroundColor(.black.opacity(0.5))
         }.padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 32) }}.foregroundColor(.black).tint(.applazAccent).navigationTitle(note?.workoutDays != nil ? title : "Add Note").navigationBarTitleDisplayMode(.inline).navigationBarHidden(false)
             .toolbar { ToolbarItem(placement: .navigationBarTrailing) {
                 HStack(spacing: 16) {
                     if note?.isChecklist == true && note?.recurrence != "once" { Button { reminder = true } label: { Image(systemName: "bell") }.accessibilityLabel("Checklist reminder") }
-                    if note?.isChecklist == true { Button { editingDetails = true } label: { Image(systemName: "slider.horizontal.3") }.accessibilityLabel("Note options") }
+                    Button { editingDetails = true } label: { Image(systemName: "slider.horizontal.3") }.accessibilityLabel("Note options")
                     Button { save() } label: { Image(systemName: "square.and.arrow.down") }.accessibilityLabel("Save note")
                 }
             } }
-            .onAppear { guard !loaded else { return }; title = note?.title ?? ""; loadReflection(); loaded = true }
+            .onAppear { refreshDay(); guard !loaded else { return }; title = note?.title ?? ""; loadReflection(); loaded = true }
+            .onChange(of: scenePhase) { phase in if phase == .active { refreshDay() } }
+            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in refreshDay() }
             .onChange(of: date) { _ in loadReflection() }
             .sheet(isPresented: $chat) { AIChatView(context: "", scope: .healthNote(notebookID: notebookID, noteID: noteID, title: title + " note", context: "\(title)\n\(text)\n" + (note?.items.map { "\($0.title): \($0.checked(on: date) ? "complete" : "not checked")" }.joined(separator: "\n") ?? ""))) }
             .sheet(isPresented: $reminder) { ChecklistReminderView(key: "health:" + notebookID + ":" + noteID, title: title, notebookID: notebookID, noteID: noteID, weekly: note?.recurrence == "weekly") }
@@ -530,6 +533,10 @@ struct WellnessNoteEditor: View {
         task = ""
     }
     private func mutate(_ edit: (inout WellnessTextNote) -> Void) { guard var n = store.notebooks.first(where: { $0.id == notebookID }), let i = n.notes.firstIndex(where: { $0.id == noteID }) else { return }; edit(&n.notes[i]); n.notes[i].updatedAt = Date(); store.update(n) }
+    private func refreshDay() {
+        let today = Calendar.current.startOfDay(for: Date())
+        if today != currentDay { currentDay = today; date = Date(); loadReflection() }
+    }
     private func loadReflection() {
         let key = note?.recurrence == "weekly" ? WellnessDate.week(date) : WellnessDate.day(date)
         text = note?.datedReflections?[key] ?? (note?.isChecklist == true && note?.datedReflections != nil ? "" : note?.body ?? "")

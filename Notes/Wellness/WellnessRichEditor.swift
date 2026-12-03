@@ -37,6 +37,7 @@ struct WellnessNotePhotos: View {
     @ObservedObject private var store = WellnessStore.shared
     var notebookID: String
     var noteID: String
+    var onTranscript: ((String) -> Void)? = nil
     @State private var picker = false
     @State private var transcription = false
     @State private var error: String?
@@ -57,10 +58,12 @@ struct WellnessNotePhotos: View {
                 VoiceLibrary.shared.activate()
                 guard data.count <= VoiceLibrary.shared.availableBytes else { CloudSaveWarning.report(WellnessAPI.failure("Media storage is full."), key: "photo-picker", savedLocally: true); complete(false); return }
                 notebook.notes[index].attachments = (notebook.notes[index].attachments ?? []) + [data.base64EncodedString()]
-                let html = notebook.notes[index].richHTML ?? VoiceScope.escaped(notebook.notes[index].body)
-                notebook.notes[index].body += (notebook.notes[index].body.isEmpty ? "" : "\n") + text
-                notebook.notes[index].richHTML = html + "<p>" + VoiceScope.escaped(text) + "</p>"
-                store.update(notebook); complete(true)
+                if onTranscript == nil {
+                    let html = notebook.notes[index].richHTML ?? VoiceScope.escaped(notebook.notes[index].body)
+                    notebook.notes[index].body += (notebook.notes[index].body.isEmpty ? "" : "\n") + text
+                    notebook.notes[index].richHTML = html + "<p>" + VoiceScope.escaped(text) + "</p>"
+                }
+                store.update(notebook); onTranscript?(text); complete(true)
             }
         }.sheet(isPresented: $picker) { MealPhotoPicker { image in
             guard let data = ApplazImagePayload.jpeg(from: image) else { error = "This photo couldn’t be prepared. Please choose another."; return }

@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-03",
+  "app_version": "1.0.21",
+  "build": 22,
+  "simulator_build": "passed",
+  "backend_tests": {
+    "passed": 24,
+    "failed": 0
+  },
+  "wellnessAI_style_deployed": true,
+  "native_checks": [
+    "new notebook defaults to private",
+    "daily completion is separate from yesterday and preserves history",
+    "weekly completion remains within the same week",
+    "saved chat restores question and answer",
+    "transcript edit persists in recording index",
+    "audio bytes remain unchanged after transcript edit"
+  ],
+  "implemented": [
+    "shorter paywall and trial copy",
+    "shared bottom background removes white strip",
+    "day selectors on recurring health and collaborative checklists",
+    "foreground and calendar-day refresh",
+    "private new-notebook default",
+    "full inline Q&A plus browsable notebook chat list",
+    "blue peach translucent breathing orb",
+    "photo and transcription actions across health, regular and collaborative editors",
+    "note options on all editable note types",
+    "removed requested status and insight text",
+    "persistent editable voice transcript with recording retained"
+  ],
+  "app_store_screenshots": {
+    "iphone_count": 5,
+    "iphone_pixels": [
+      1206,
+      2622
+    ],
+    "ipad_count": 5,
+    "ipad_pixels": [
+      2064,
+      2752
+    ],
+    "opaque_rgb": true,
+    "black_iphone_frames": true,
+    "diagonal_review_panel": true
+  },
+  "preview_data": "fictional simulator records; subscription uses local StoreKit trial product",
+  "live_trial_eligibility_verified": false
+}

@@ -103,6 +103,7 @@ class AddNoteVC: UIViewController, UITextFieldDelegate, UIPickerViewDelegate, UI
     private var editorHeight: NSLayoutConstraint?
     private var editorTop: NSLayoutConstraint?
     private var checklistEditorTop: NSLayoutConstraint?
+    private var notePhotoActions: UIStackView?
     private var aiEditorTop: NSLayoutConstraint?
     private var aiVoiceTop: NSLayoutConstraint?
 
@@ -262,6 +263,11 @@ class AddNoteVC: UIViewController, UITextFieldDelegate, UIPickerViewDelegate, UI
         self.btnSaveNote.tintColor = ApplazAppearance.accent
         self.btnSaveNote.accessibilityLabel = "Save Note"
         if let header = btnSaveNote.superview {
+            let options = UIButton(type: .system)
+            options.setImage(UIImage(systemName: "slider.horizontal.3"), for: .normal); options.tintColor = .black; options.accessibilityLabel = "Note options"
+            options.addTarget(self, action: #selector(showNoteOptions), for: .touchUpInside)
+            header.addSubview(options); options.translatesAutoresizingMaskIntoConstraints = false
+            NSLayoutConstraint.activate([options.trailingAnchor.constraint(equalTo: btnSaveNote.leadingAnchor, constant: -48), options.centerYAnchor.constraint(equalTo: btnSaveNote.centerYAnchor), options.widthAnchor.constraint(equalToConstant: 44), options.heightAnchor.constraint(equalToConstant: 44)])
             reminderButton.setImage(UIImage(systemName: "bell", withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .regular)), for: .normal)
             reminderButton.tintColor = ApplazAppearance.accent; reminderButton.accessibilityLabel = "Checklist reminder"
             reminderButton.addTarget(self, action: #selector(showChecklistReminder), for: .touchUpInside)
@@ -364,7 +370,18 @@ class AddNoteVC: UIViewController, UITextFieldDelegate, UIPickerViewDelegate, UI
         editorHeight = editorView.heightAnchor.constraint(equalToConstant: 300)
         editorTop = editorView.topAnchor.constraint(equalTo: noteLayoutControl.bottomAnchor, constant: 12)
         checklistEditorTop = editorView.topAnchor.constraint(equalTo: addChecklistButton.bottomAnchor, constant: 8)
-        aiEditorTop = panel.view.topAnchor.constraint(equalTo: editorView.bottomAnchor, constant: 16)
+        let photoActions = UIStackView()
+        notePhotoActions = photoActions
+        photoActions.axis = .horizontal; photoActions.spacing = 18; photoActions.distribution = .fillProportionally
+        for (title, symbol, action) in [("Add photo", "photo", #selector(addPhotoFromFooter)), ("Transcribe photo", "text.viewfinder", #selector(transcribePhotoFromFooter))] {
+            let button = UIButton(type: .system)
+            var config = UIButton.Configuration.plain(); config.title = title; config.image = UIImage(systemName: symbol); config.imagePadding = 6; config.baseForegroundColor = .black
+            config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in var result = incoming; result.font = ApplazAppearance.font(13); return result }
+            button.configuration = config; button.addTarget(self, action: action, for: .touchUpInside); photoActions.addArrangedSubview(button)
+        }
+        container.addSubview(photoActions); photoActions.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([photoActions.topAnchor.constraint(equalTo: editorView.bottomAnchor, constant: 8), photoActions.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 18), photoActions.trailingAnchor.constraint(lessThanOrEqualTo: container.trailingAnchor, constant: -18), photoActions.heightAnchor.constraint(equalToConstant: 44)])
+        aiEditorTop = panel.view.topAnchor.constraint(equalTo: photoActions.bottomAnchor, constant: 12)
         NSLayoutConstraint.activate([
             addChecklistButton.topAnchor.constraint(equalTo: noteLayoutControl.bottomAnchor, constant: 4), addChecklistButton.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -18), addChecklistButton.widthAnchor.constraint(equalToConstant: 100), addChecklistButton.heightAnchor.constraint(equalToConstant: 32),
             noteLayoutControl.topAnchor.constraint(equalTo: txtNoteTitle.bottomAnchor, constant: 12), noteLayoutControl.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 18), noteLayoutControl.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -18), noteLayoutControl.heightAnchor.constraint(equalToConstant: 36),
@@ -375,6 +392,7 @@ class AddNoteVC: UIViewController, UITextFieldDelegate, UIPickerViewDelegate, UI
     private func applyNoteKind() {
         let voice = noteLayoutControl.selectedSegmentIndex == 2
         let checklist = noteLayoutControl.selectedSegmentIndex == 1
+        notePhotoActions?.isHidden = voice
         addChecklistButton.isHidden = !checklist
         reminderButton.isHidden = !checklist
         editorView.isHidden = voice; editorHeight?.constant = voice ? 0 : 300
@@ -515,12 +533,9 @@ class AddNoteVC: UIViewController, UITextFieldDelegate, UIPickerViewDelegate, UI
     override func didReceiveMemoryWarning() {
         super.didReceiveMemoryWarning()
     }
-    private func showPhotoOptions() {
+    @objc private func addPhotoFromFooter() { view.endEditing(true); openPhotos() }
+    @objc private func transcribePhotoFromFooter() {
         view.endEditing(true)
-        let menu = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
-        menu.addAction(UIAlertAction(title: "Add photo", style: .default) { [weak self] _ in self?.openPhotos() })
-        menu.addAction(UIAlertAction(title: "Transcribe photo", style: .default) { [weak self] _ in
-            guard let self else { return }
             let owner = Auth.auth().currentUser?.uid
             let screen = JournalPhotoTranscriptionView { [weak self] image, text, complete in
                 guard let self, let owner, Auth.auth().currentUser?.uid == owner else { complete(false); return }
@@ -531,7 +546,23 @@ class AddNoteVC: UIViewController, UITextFieldDelegate, UIPickerViewDelegate, UI
                 }
             }
             self.present(UIHostingController(rootView: screen), animated: true)
-        })
+
+    }
+    @objc private func showNoteOptions() {
+        view.endEditing(true)
+        let menu = UIAlertController(title: "Note options", message: nil, preferredStyle: .actionSheet)
+        for (index, title) in ["Text", "Checklist", "Voice note"].enumerated() {
+            menu.addAction(UIAlertAction(title: title, style: .default) { [weak self] _ in guard let self else { return }; self.noteLayoutControl.selectedSegmentIndex = index; self.changeNoteLayout() })
+        }
+        menu.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        menu.popoverPresentationController?.sourceView = btnSaveNote
+        present(menu, animated: true)
+    }
+    private func showPhotoOptions() {
+        view.endEditing(true)
+        let menu = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
+        menu.addAction(UIAlertAction(title: "Add photo", style: .default) { [weak self] _ in self?.openPhotos() })
+        menu.addAction(UIAlertAction(title: "Transcribe photo", style: .default) { [weak self] _ in self?.transcribePhotoFromFooter() })
         menu.addAction(UIAlertAction(title: "Cancel", style: .cancel))
         menu.popoverPresentationController?.sourceView = editorView
         menu.popoverPresentationController?.sourceRect = CGRect(x: editorView.bounds.midX, y: editorView.bounds.maxY, width: 1, height: 1)

@@ -389,7 +389,7 @@ struct AIChartCard: View {
                 NotebookTrendPlot(points: chart.points, unit: chart.unit, height: compact ? 82 : 125)
                 DisclosureGroup("Recorded values") { values }.font(.caption).tint(.applazAccent)
             } else { values }
-            Text(chart.caption).font(.caption2).foregroundColor(.black.opacity(0.5))
+            if !chart.caption.isEmpty && !chart.caption.hasPrefix("Based on") { Text(chart.caption).font(.caption2).foregroundColor(.black.opacity(0.5)) }
         }.fixedSize(horizontal: false, vertical: true).wellnessCard().tint(.applazAccent)
     }
     private var values: some View {
@@ -438,7 +438,7 @@ struct InlineAIChat: View {
             }
             if overview { NotebookWeekSummary(embedded: true, showHeading: false) }
             if !compact { Text(scope.title).font(.caption).foregroundColor(.black.opacity(0.55)) }
-            ForEach(compact ? Array(model.thread.messages.suffix(4)) : model.thread.messages) { message in
+            ForEach(model.thread.messages) { message in
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         if message.role == "user" { Spacer(minLength: 32) }
@@ -459,7 +459,6 @@ struct InlineAIChat: View {
             }
             if let error = model.error { Text(error).font(.footnote) }
             HStack { TextField(model.thread.messages.isEmpty ? (scope.includeAll ? "Ask all my notebooks…" : scope.noteID != nil || !scope.fixedContext.isEmpty ? "Ask about this note…" : "Ask this notebook…") : "Ask a follow-up…", text: $question).accessibilityIdentifier("AIQuestion"); if model.busy { AIThinkingOrb(size: 44) } else { Button { send() } label: { Image(systemName: "arrow.up.circle").font(.system(size: 25)).foregroundColor(.applazAccent) }.accessibilityLabel("Send question").disabled(question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) } }.padding(12).background(Color.white.opacity(0.75)).clipShape(Capsule()).overlay(Capsule().stroke(Color.applazAccent.opacity(0.15)))
-            if !compact && !model.thread.messages.isEmpty { Text(chatStore.savedOnDevice ? "Private · Saved on this device" : "Private · Device save not confirmed").font(.caption2).foregroundColor(.black.opacity(0.5)) }
         }.foregroundColor(.black).wellnessCard(embedded: embedded)
             .onAppear { if let openingQuestion, !started { started = true; question = openingQuestion; send() } }
             .sheet(isPresented: $paywall) { NavigationView { SubscriptionWelcomeView(onClose: { paywall = false }, onPurchased: { paywall = false }) } }
@@ -468,12 +467,39 @@ struct InlineAIChat: View {
             .sheet(item: $source) { value in NavigationView { AINotebookSourceView(scope: value) } }
             .onReceive(AIChatStore.shared.$conversations) { threads in
                 if threads.contains(where: { $0.id == model.thread.id && $0.isDeleted }) { model.startNew(scope: scopeProvider?() ?? scope) }
+                else if !model.busy, let saved = threads.first(where: { $0.id == model.thread.id && !$0.isDeleted }), saved.updatedAt >= model.thread.updatedAt { model.thread = saved }
+                else if !model.busy, model.thread.messages.isEmpty, let saved = threads.filter({ !$0.isDeleted && $0.scope.key == (scopeProvider?() ?? scope).key }).max(by: { $0.updatedAt < $1.updatedAt }) { model.thread = saved }
             }
     }
     private func send() {
         guard subscription.hasAppleSubscription else { paywall = true; return }
         let text = question.trimmingCharacters(in: .whitespacesAndNewlines)
         Task { await model.send(text, scope: scopeProvider?() ?? scope); if model.error == nil { question = "" } }
+    }
+}
+struct AIChatHistoryList: View {
+    @ObservedObject private var store = AIChatStore.shared
+    @State private var selected: AIConversation?
+    var body: some View {
+        if !store.visible.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Your chats").font(.system(size: 17, weight: .medium))
+                ForEach(store.visible) { thread in
+                    Button { selected = thread } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "bubble.left.and.bubble.right").foregroundColor(.applazAccent)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(thread.scope.title).font(.system(size: 15, weight: .medium))
+                                Text(thread.messages.first(where: { $0.role == "user" })?.text ?? thread.title).font(.system(size: 13)).foregroundColor(.secondary).lineLimit(2)
+                            }
+                            Spacer(); Image(systemName: "chevron.right").font(.caption)
+                        }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
+                    }.buttonStyle(.plain)
+                }
+            }.wellnessCard().sheet(item: $selected) { thread in
+                NavigationView { ScrollView { InlineAIChat(scope: thread.scope, thread: thread).padding(20) }.background(WellnessBackground()).navigationTitle(thread.scope.title).navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("Done") { selected = nil } } } }
+            }
+        }
     }
 }
 struct SavedAIChatsView: View {
@@ -527,7 +553,7 @@ struct WorkoutWeekStrip: View {
             HStack(spacing: 8) { ForEach(days, id: \.self) { day in
                 Button { date = day } label: { Text(day.formatted(.dateTime.weekday(.narrow))).font(.system(size: 15, weight: .medium)).frame(maxWidth: .infinity).padding(.vertical, 10).background(Calendar.current.isDate(day, inSameDayAs: date) ? Color.applazAccent : Color.white.opacity(0.6)).foregroundColor(Calendar.current.isDate(day, inSameDayAs: date) ? .white : .black).cornerRadius(12).overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.applazAccent.opacity(0.12))) }.buttonStyle(.plain).accessibilityLabel(day.formatted(.dateTime.weekday(.wide)))
             } }
-            Text((scheduled.contains(Calendar.current.component(.weekday, from: date)) ? "Training" : "Rest / optional movement") + " · " + date.formatted(.dateTime.weekday(.wide))).font(.subheadline).foregroundColor(.black.opacity(0.6))
+            Text((scheduled.isEmpty ? "" : scheduled.contains(Calendar.current.component(.weekday, from: date)) ? "Training · " : "Rest / optional movement · ") + date.formatted(.dateTime.month().day().weekday(.wide))).font(.subheadline).foregroundColor(.black.opacity(0.6))
         }
     }
 }
@@ -554,15 +580,14 @@ struct PeriodInsightsView: View {
                 Button { move(1) } label: { Image(systemName: "chevron.right").frame(width: 44, height: 44) }.accessibilityLabel("Next period").disabled(anchor >= Calendar.current.startOfDay(for: Date()))
             }
             if let metric = metrics.first(where: { $0.id == "consistency" }) {
-                AIChartCard(chart: AISavedChart(title: period.capitalized + " consistency", kind: "line", unit: metric.unit, points: metric.points, caption: "Based on recorded check-offs. Untracked dates are omitted."), summary: "Average recorded completion: \(Int(metric.points.map(\.value).reduce(0, +) / Double(max(1, metric.points.count))))%")
+                AIChartCard(chart: AISavedChart(title: period.capitalized + " consistency", kind: "line", unit: metric.unit, points: metric.points, caption: ""), summary: "Average recorded completion: \(Int(metric.points.map(\.value).reduce(0, +) / Double(max(1, metric.points.count))))%")
             }
             if let missed = metrics.first(where: { $0.id == "unchecked" }) {
                 let values = missed.points.sorted { $0.value > $1.value }.filter { $0.value > 0 }
-                if !values.isEmpty { VStack(alignment: .leading, spacing: 10) { Text("Habits to revisit").font(.system(size: 17, weight: .medium)); ForEach(Array(values.prefix(3).enumerated()), id: \.offset) { _, point in HStack(alignment: .top, spacing: 12) { Circle().fill(Color.applazAccent.opacity(0.3)).frame(width: 6, height: 6).padding(.top, 6); Text(point.label).font(.system(size: 15)).fixedSize(horizontal: false, vertical: true); Spacer(); Text("\(Int(point.value)) days").font(.system(size: 13)).foregroundColor(.black.opacity(0.55)) }.padding(.vertical, 5) }; Text("Days with an unchecked box in your records.").font(.caption).foregroundColor(.black.opacity(0.5)) }.wellnessCard() }
+                if !values.isEmpty { VStack(alignment: .leading, spacing: 10) { Text("Habits to revisit").font(.system(size: 17, weight: .medium)); ForEach(Array(values.prefix(3).enumerated()), id: \.offset) { _, point in HStack(alignment: .top, spacing: 12) { Circle().fill(Color.applazAccent.opacity(0.3)).frame(width: 6, height: 6).padding(.top, 6); Text(point.label).font(.system(size: 15)).fixedSize(horizontal: false, vertical: true); Spacer(); Text("\(Int(point.value)) days").font(.system(size: 13)).foregroundColor(.black.opacity(0.55)) }.padding(.vertical, 5) } }.wellnessCard() }
             }
             InlineAIChat(scope: scope, title: period == "daily" ? "Daily check-in" : period == "weekly" ? "Weekly reflection" : "Monthly patterns", compact: true).id(scope.key)
             NavigationLink(destination: SavedAIChartsView()) { Label("Saved charts", systemImage: "chart.xyaxis.line").font(.system(size: 15)).wellnessPill() }.accessibilityLabel("View saved charts")
-            DisclosureGroup("About these insights") { Text("Charts use recorded check-offs. An unchecked box does not prove a missed habit. AI charts select values from your records; they do not invent measurements.").font(.caption).foregroundColor(.black.opacity(0.55)) }.font(.caption)
         }.padding(20) }}.foregroundColor(.black).tint(.applazAccent).navigationTitle("Insights").navigationBarTitleDisplayMode(.inline).navigationBarHidden(false)
             .onAppear { if !initializedPeriod { period = initialPeriod; initializedPeriod = true } }
     }
@@ -605,6 +630,7 @@ private struct AIUIKitPanel: View {
                 }.frame(maxWidth: .infinity, alignment: .leading).wellnessCard()
             }
             if scope().includeAll {
+                AIChatHistoryList()
                 InlineAIChat(scope: scope(), title: title, compact: true, scopeProvider: scope, overview: true)
             } else { InlineAIChat(scope: scope(), title: title == "Ask about this note" && scope().title != "This note" ? scope().title : title, compact: true, scopeProvider: scope) }
         }.tint(.applazAccent).padding(.horizontal, 16).padding(.vertical, 12).fixedSize(horizontal: false, vertical: true)
@@ -721,7 +747,7 @@ struct NotebookWeekSummary: View {
                 if showHeading { Text("Across my notebooks").font(.system(size: 17, weight: .medium)) }
                 Text("Your weekly consistency: \(Int(metric.points.map(\.value).reduce(0, +) / Double(metric.points.count)))%").font(.subheadline)
                 NotebookTrendPlot(points: metric.points, unit: "%", height: 82)
-                HStack { Spacer(); Button { insights = true } label: { Label("Find my patterns", systemImage: "sparkle").font(.system(size: 15)).wellnessPill() }; Spacer() }
+                HStack { Spacer(); Button { insights = true } label: { Label("Insights", systemImage: "sparkle").font(.system(size: 15)).wellnessPill() }; Spacer() }
             }.wellnessCard(embedded: embedded).sheet(isPresented: $insights) { NavigationView { PeriodInsightsView().toolbar { ToolbarItem(placement: .navigationBarLeading) { Button("Done") { insights = false } } } } }
         }
     }

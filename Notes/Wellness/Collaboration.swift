@@ -294,6 +294,11 @@ struct CollaborativeNoteEditor: View {
     @State private var saving = false
     @State private var error: String?
     @State private var photoPicker = false
+    @State private var transcribePhoto = false
+    @State private var options = false
+    @State private var reviewDate = Date()
+    @State private var lastCalendarDay = Calendar.current.startOfDay(for: Date())
+    @Environment(\.scenePhase) private var scenePhase
     @State private var reminder = false
     @State private var lastSavedData: Data?
     @State private var recoveredDraft: WellnessTextNote?
@@ -301,6 +306,10 @@ struct CollaborativeNoteEditor: View {
     init(notebookID: String, original: WellnessTextNote, isNew: Bool = false) {
         self.notebookID = notebookID; self.original = original; self.isNew = isNew
         _note = State(initialValue: original); _base = State(initialValue: isNew ? nil : original.updatedAt)
+    }
+    private func refreshChecklistDay() {
+        let today = Calendar.current.startOfDay(for: Date())
+        if lastCalendarDay != today { lastCalendarDay = today; reviewDate = Date() }
     }
     private var encoded: Data { (try? WellnessCodec.encoder.encode(note)) ?? Data() }
     private var draftURL: URL {
@@ -320,9 +329,10 @@ struct CollaborativeNoteEditor: View {
             TextField("Note title", text: $note.title).font(.system(size: 18, weight: .medium)).padding(14).background(Color.white.opacity(0.7)).cornerRadius(14)
             Picker("Note type", selection: $note.selectedKind) { ForEach(NoteKind.allCases) { kind in Text(kind.title).tag(kind) } }.pickerStyle(.segmented)
             if note.selectedKind != .voice {
+            if note.isChecklist && note.recurrence != "once" { WorkoutWeekStrip(date: $reviewDate, scheduled: note.workoutDays ?? []) }
             if note.isChecklist { VStack(spacing: 12) {
                 ForEach($note.items) { $item in HStack {
-                    Button { let day = item.key(on: Date()); if !item.checkedDates.insert(day).inserted { item.checkedDates.remove(day) } } label: { Image(systemName: item.checked(on: Date()) ? "checkmark.square.fill" : "square").font(.system(size: 23)) }
+                    Button { let day = item.key(on: reviewDate); if !item.checkedDates.insert(day).inserted { item.checkedDates.remove(day) } } label: { Image(systemName: item.checked(on: reviewDate) ? "checkmark.square.fill" : "square").font(.system(size: 23)) }
                     VStack { TextField("Item", text: $item.title); TextField("Details", text: $item.detail).font(.caption) }
                 }; Divider().opacity(0.4) }
                 Button { note.items.append(HabitItem(title: "")) } label: { Label("Add item", systemImage: "plus") }
@@ -331,7 +341,10 @@ struct CollaborativeNoteEditor: View {
             ScrollView(.horizontal) { HStack { ForEach(Array((note.attachments ?? []).enumerated()), id: \.offset) { index, photo in
                 if let data = Data(base64Encoded: photo), let image = UIImage(data: data) { Image(uiImage: image).resizable().scaledToFill().frame(width: 110, height: 110).clipped().cornerRadius(12).contextMenu { Button("Remove photo", role: .destructive) { note.attachments?.remove(at: index) } } }
             } } }
-            Button { photoPicker = true } label: { Label("Add photo", systemImage: "photo") }
+            HStack(spacing: 20) {
+                Button { photoPicker = true } label: { Label("Add photo", systemImage: "photo") }
+                Button { transcribePhoto = true } label: { Label("Transcribe photo", systemImage: "text.viewfinder") }
+            }.font(.subheadline)
             } else if let shared = CollaborationStore.shared.notebooks.first(where: { $0.id == notebookID }) {
                 VoiceNotesView(scope: shared.kind == "health" ? "health:\(shared.sourceID):\(note.id)" : (VoiceScope.existing(in: note.richHTML ?? note.body) ?? "voice-" + note.id), owner: shared.owner, category: shared.sourceID, noteID: note.id) { transcript in
                     let html = note.richHTML ?? VoiceScope.escaped(note.body)
@@ -343,14 +356,31 @@ struct CollaborativeNoteEditor: View {
             if let error { Text(error).font(.footnote) }
             InlineAIChat(scope: .note(note.title + "\n" + note.body, key: "collaboration-note:" + notebookID + ":" + note.id), title: "Ask about this note", compact: true)
         }.padding(20) }}.foregroundColor(.black).tint(.applazAccent).navigationTitle("Add Note").navigationBarTitleDisplayMode(.inline).navigationBarHidden(false)
-            .toolbar { ToolbarItem(placement: .navigationBarTrailing) { HStack(spacing: 16) { if note.isChecklist && note.recurrence != "once" { Button { reminder = true } label: { Image(systemName: "bell") }.accessibilityLabel("Checklist reminder") }; Button { Task { await save() } } label: { Image(systemName: "square.and.arrow.down") }.accessibilityLabel("Save note").disabled(saving) } } }
+            .toolbar { ToolbarItem(placement: .navigationBarTrailing) { HStack(spacing: 16) { if note.isChecklist && note.recurrence != "once" { Button { reminder = true } label: { Image(systemName: "bell") }.accessibilityLabel("Checklist reminder") }; Button { options = true } label: { Image(systemName: "slider.horizontal.3") }.accessibilityLabel("Note options"); Button { Task { await save() } } label: { Image(systemName: "square.and.arrow.down") }.accessibilityLabel("Save note").disabled(saving) } } }
             .sheet(isPresented: $reminder) { ChecklistReminderView(key: "collaboration:" + notebookID + ":" + note.id, title: note.title, weekly: note.recurrence == "weekly", collaborationID: notebookID) }
+            .sheet(isPresented: $options) { NavigationView { Form {
+                TextField("Title", text: $note.title)
+                Picker("Note type", selection: $note.selectedKind) { ForEach(NoteKind.allCases) { Text($0.title).tag($0) } }
+                if note.isChecklist { Picker("Repeat", selection: Binding(get: { note.recurrence ?? "daily" }, set: { value in note.recurrence = value; for i in note.items.indices { note.items[i].isWeekly = value == "weekly"; note.items[i].recurrence = value == "once" ? "once" : nil } })) { Text("Daily").tag("daily"); Text("Weekly").tag("weekly"); Text("No reset").tag("once") } }
+            }.navigationTitle("Note options").navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("Done") { options = false } } } } }
+            .sheet(isPresented: $transcribePhoto) { JournalPhotoTranscriptionView { image, text, complete in
+                guard let data = ApplazImagePayload.jpeg(from: image) else { complete(false); return }
+                VoiceLibrary.shared.activate()
+                guard data.count <= VoiceLibrary.shared.availableBytes else { CloudSaveWarning.report(WellnessAPI.failure("Media storage is full."), key: "photo-picker", savedLocally: true); complete(false); return }
+                note.attachments = (note.attachments ?? []) + [data.base64EncodedString()]
+                let html = note.richHTML ?? VoiceScope.escaped(note.body)
+                note.body += (note.body.isEmpty ? "" : "\n") + text
+                note.richHTML = html + "<p>" + VoiceScope.escaped(text) + "</p>"
+                complete(true)
+            } }
             .sheet(isPresented: $photoPicker) { MealPhotoPicker { image in if let data = ApplazImagePayload.jpeg(from: image) { if note.attachments == nil { note.attachments = [] }; note.attachments?.append(data.base64EncodedString()) } } }
             .onAppear {
                 if let shared = CollaborationStore.shared.notebooks.first(where: { $0.id == notebookID }), shared.kind == "legacy", VoiceScope.existing(in: note.richHTML ?? note.body) == nil {
                     note.richHTML = (note.richHTML ?? note.body) + VoiceScope.marker("voice-" + note.id)
                 }
             }
+            .onChange(of: scenePhase) { phase in if phase == .active { refreshChecklistDay() } }
+            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in refreshChecklistDay() }
             .onChange(of: note.title) { value in ChecklistReminders.shared.updateTitle(key: "collaboration:" + notebookID + ":" + note.id, title: value) }
             .onChange(of: note.selectedKind) { value in
                 if value != .checklist { try? ChecklistReminders.shared.remove(key: "collaboration:" + notebookID + ":" + note.id) }

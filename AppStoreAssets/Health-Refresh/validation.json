@@ -1,113 +1,36 @@
 [
   {
-    "file": "iphone-1320x2868/01-notebooks.png",
-    "pixels": [
-      1320,
-      2868
-    ],
-    "mode": "RGB",
-    "alpha": false,
-    "native_device": "iPhone 18 Pro",
-    "route": "design-home"
-  },
-  {
-    "file": "iphone-1320x2868/02-checklist.png",
-    "pixels": [
-      1320,
-      2868
-    ],
-    "mode": "RGB",
-    "alpha": false,
-    "native_device": "iPhone 18 Pro",
-    "route": "navigated-note"
-  },
-  {
-    "file": "iphone-1320x2868/03-workout.png",
-    "pixels": [
-      1320,
-      2868
-    ],
-    "mode": "RGB",
-    "alpha": false,
-    "native_device": "iPhone 18 Pro",
-    "route": "navigated-workout"
-  },
-  {
-    "file": "iphone-1320x2868/04-insights.png",
-    "pixels": [
-      1320,
-      2868
-    ],
-    "mode": "RGB",
-    "alpha": false,
-    "native_device": "iPhone 18 Pro",
-    "route": "navigated-charts"
-  },
-  {
-    "file": "iphone-1320x2868/05-food-diary.png",
-    "pixels": [
-      1320,
-      2868
-    ],
-    "mode": "RGB",
-    "alpha": false,
-    "native_device": "iPhone 18 Pro",
-    "route": "navigated-food"
-  },
-  {
-    "file": "iphone-1320x2868/06-newsfeed.png",
-    "pixels": [
-      1320,
-      2868
-    ],
-    "mode": "RGB",
-    "alpha": false,
-    "native_device": "iPhone 18 Pro",
-    "route": "newsfeed"
-  },
-  {
-    "file": "iphone-1320x2868/07-new-notebook.png",
-    "pixels": [
-      1320,
-      2868
-    ],
-    "mode": "RGB",
-    "alpha": false,
-    "native_device": "iPhone 18 Pro",
-    "route": "new-notebook-preview"
-  },
-  {
-    "file": "iphone-medium-1206x2622/01-notebooks.png",
+    "file": "iphone-medium-1206x2622/01-goal-tracking.png",
     "pixels": [
       1206,
       2622
     ],
-    "mode": "RGB",
     "alpha": false,
-    "native_device": "iPhone 18 Pro",
-    "route": "design-home"
+    "frame": "black iPhone",
+    "source": "DesignPreviews/dec3-fixes/notebooks.png",
+    "review": false
   },
   {
-    "file": "iphone-medium-1206x2622/02-checklist.png",
+    "file": "iphone-medium-1206x2622/02-daily-habits.png",
     "pixels": [
       1206,
       2622
     ],
-    "mode": "RGB",
     "alpha": false,
-    "native_device": "iPhone 18 Pro",
-    "route": "navigated-note"
+    "frame": "black iPhone",
+    "source": "DesignPreviews/dec3-fixes/checklist.png",
+    "review": false
   },
   {
-    "file": "iphone-medium-1206x2622/03-workout.png",
+    "file": "iphone-medium-1206x2622/03-ask-notebooks.png",
     "pixels": [
       1206,
       2622
     ],
-    "mode": "RGB",
     "alpha": false,
-    "native_device": "iPhone 18 Pro",
-    "route": "navigated-workout"
+    "frame": "black iPhone",
+    "source": "DesignPreviews/dec3-fixes/note-chat.png",
+    "review": false
   },
   {
     "file": "iphone-medium-1206x2622/04-insights.png",
@@ -115,76 +38,54 @@
       1206,
       2622
     ],
-    "mode": "RGB",
     "alpha": false,
-    "native_device": "iPhone 18 Pro",
-    "route": "navigated-charts"
+    "frame": "black iPhone",
+    "source": "DesignPreviews/dec3-fixes/insights.png",
+    "review": false
   },
   {
-    "file": "iphone-medium-1206x2622/05-food-diary.png",
+    "file": "iphone-medium-1206x2622/05-what-people-say.png",
     "pixels": [
       1206,
       2622
     ],
-    "mode": "RGB",
     "alpha": false,
-    "native_device": "iPhone 18 Pro",
-    "route": "navigated-food"
+    "frame": "black iPhone",
+    "source": "DesignPreviews/dec3-fixes/checklist.png",
+    "review": true
   },
   {
-    "file": "iphone-medium-1206x2622/06-newsfeed.png",
-    "pixels": [
-      1206,
-      2622
-    ],
-    "mode": "RGB",
-    "alpha": false,
-    "native_device": "iPhone 18 Pro",
-    "route": "newsfeed"
-  },
-  {
-    "file": "iphone-medium-1206x2622/07-new-notebook.png",
-    "pixels": [
-      1206,
-      2622
-    ],
-    "mode": "RGB",
-    "alpha": false,
-    "native_device": "iPhone 18 Pro",
-    "route": "new-notebook-preview"
-  },
-  {
-    "file": "ipad-2064x2752/01-notebooks.png",
+    "file": "ipad-2064x2752/01-goal-tracking.png",
     "pixels": [
       2064,
       2752
     ],
-    "mode": "RGB",
     "alpha": false,
-    "native_device": "iPad Pro 13-inch M5",
-    "route": "design-home"
+    "frame": "black iPhone",
+    "source": "DesignPreviews/dec3-fixes/notebooks.png",
+    "review": false
   },
   {
-    "file": "ipad-2064x2752/02-checklist.png",
+    "file": "ipad-2064x2752/02-daily-habits.png",
     "pixels": [
       2064,
       2752
     ],
-    "mode": "RGB",
     "alpha": false,
-    "native_device": "iPad Pro 13-inch M5",
-    "route": "navigated-note"
+    "frame": "black iPhone",
+    "source": "DesignPreviews/dec3-fixes/checklist.png",
+    "review": false
   },
   {
-    "file": "ipad-2064x2752/03-workout.png",
+    "file": "ipad-2064x2752/03-ask-notebooks.png",
     "pixels": [
       2064,
       2752
     ],
-    "mode": "RGB",
     "alpha": false,
-    "native_device": "iPad Pro 13-inch M5",
-    "route": "navigated-workout"
+    "frame": "black iPhone",
+    "source": "DesignPreviews/dec3-fixes/note-chat.png",
+    "review": false
   },
   {
     "file": "ipad-2064x2752/04-insights.png",
@@ -192,42 +93,20 @@
       2064,
       2752
     ],
-    "mode": "RGB",
     "alpha": false,
-    "native_device": "iPad Pro 13-inch M5",
-    "route": "navigated-charts"
+    "frame": "black iPhone",
+    "source": "DesignPreviews/dec3-fixes/insights.png",
+    "review": false
   },
   {
-    "file": "ipad-2064x2752/05-food-diary.png",
+    "file": "ipad-2064x2752/05-what-people-say.png",
     "pixels": [
       2064,
       2752
     ],
-    "mode": "RGB",
     "alpha": false,
-    "native_device": "iPad Pro 13-inch M5",
-    "route": "navigated-food"
-  },
-  {
-    "file": "ipad-2064x2752/06-newsfeed.png",
-    "pixels": [
-      2064,
-      2752
-    ],
-    "mode": "RGB",
-    "alpha": false,
-    "native_device": "iPad Pro 13-inch M5",
-    "route": "newsfeed"
-  },
-  {
-    "file": "ipad-2064x2752/07-new-notebook.png",
-    "pixels": [
-      2064,
-      2752
-    ],
-    "mode": "RGB",
-    "alpha": false,
-    "native_device": "iPad Pro 13-inch M5",
-    "route": "new-notebook-preview"
+    "frame": "black iPhone",
+    "source": "DesignPreviews/dec3-fixes/checklist.png",
+    "review": true
   }
 ]

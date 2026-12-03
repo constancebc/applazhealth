@@ -17,6 +17,15 @@ class DashboardController: UITabBarController, UITabBarControllerDelegate {
     private var badgeReference: DatabaseReference?
     private var badgeObserver: DatabaseHandle?
     
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        let backdrop = ApplazSurfaceView(frame: view.bounds)
+        backdrop.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        backdrop.isUserInteractionEnabled = false
+        view.insertSubview(backdrop, at: 0)
+        view.backgroundColor = .clear
+    }
+
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
     
@@ -98,6 +107,14 @@ class DashboardController: UITabBarController, UITabBarControllerDelegate {
     }
 
     static func styleTabBar(_ tabBar: UITabBar) {
+        let appearance = UITabBarAppearance()
+        appearance.configureWithTransparentBackground()
+        appearance.backgroundColor = .clear
+        appearance.shadowColor = .clear
+        tabBar.standardAppearance = appearance
+        if #available(iOS 15.0, *) { tabBar.scrollEdgeAppearance = appearance }
+        tabBar.isTranslucent = true
+        tabBar.backgroundColor = .clear
         let names = ["Home", "Search", "Open notebooks", "Messages", "Profile"]
         let symbols = ["house", "magnifyingglass", "plus.circle", "bubble.left.and.bubble.right", "person.crop.circle"]
         let selectedSymbols = ["house.fill", "magnifyingglass", "plus.circle", "bubble.left.and.bubble.right.fill", "person.crop.circle.fill"]
