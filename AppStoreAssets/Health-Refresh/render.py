@@ -62,7 +62,7 @@ for folder,w,h in [('iphone-medium-1206x2622',1206,2622),('ipad-2064x2752',2064,
   if i==0:
    centered(im,title,round(h*.045),w*(.064 if tablet else .069))
    text_width=font(w*(.064 if tablet else .069)).getlength("Goal Tracking App")
-   left=(w-text_width)/2+w*.02
+   left=(w-text_width)/2+w*.005
    laurel(im,left,h*.105,w*.19,-1);laurel(im,w-left,h*.105,w*.19,1)
   else:centered(im,title,round(h*.045),w*(.065 if tablet else .078))
   path=(OLD/source) if source=='newsfeed.png' else NATIVE/source
@@ -83,7 +83,7 @@ for folder,w,h in [('iphone-medium-1206x2622',1206,2622),('ipad-2064x2752',2064,
   else:
    sw=round(w*(.44 if tablet else .75));device=phone(path,sw)
    y=h-device.height-round(h*.03)
-   if i==0:y+=round(h*.07)
+   if i==0:y+=round(h*.18)
    place(im,device,(w-device.width)//2,y)
   file=dest/(name+'.png');im.convert('RGB').save(file)
   with Image.open(file) as check:assert check.size==(w,h) and check.mode=='RGB'
