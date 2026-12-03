@@ -68,9 +68,9 @@ for folder,w,h in [('iphone-medium-1206x2622',1206,2622),('ipad-2064x2752',2064,
   else:centered(im,title,round(h*.045),w*(.065 if tablet else .078))
   path=(OLD/source) if source=='newsfeed.png' else NATIVE/source
   if i==4:
-   d=ImageDraw.Draw(im);x=round(w*.085);y=round(h*.175);rw=round(w*.83);rh=round(h*.16)
+   d=ImageDraw.Draw(im);rw=round(w*(.60 if tablet else .83));x=(w-rw)//2;y=round(h*.175);rh=round(h*(.18 if tablet else .16))
    d.rounded_rectangle((x,y,x+rw,y+rh),radius=round(w*.035),fill=(255,255,255,200),outline=(255,255,255,235),width=2)
-   fs=w*.032; f=font(fs,False)
+   fs=w*(.026 if tablet else .032); f=font(fs,False)
    for star in range(5):
     cx=x+w*.05+star*w*.045;cy=y+h*.03;r=w*.018
     points=[(cx+math.sin(k*math.pi/5)*(r if k%2==0 else r*.43),cy-math.cos(k*math.pi/5)*(r if k%2==0 else r*.43)) for k in range(10)]
