@@ -60,10 +60,10 @@ for folder,w,h in [('iphone-medium-1206x2622',1206,2622),('ipad-2064x2752',2064,
  for i,(name,title,source) in enumerate(SLIDES):
   im=background(w,h); tablet=w>1500
   if i==0:
-   centered(im,title,round(h*.16),w*(.064 if tablet else .069))
+   centered(im,title,round(h*.045),w*(.064 if tablet else .069))
    text_width=font(w*(.064 if tablet else .069)).getlength("Goal Tracking")
    left=(w-text_width)/2+w*.045
-   laurel(im,left,h*.23,w*.27,-1);laurel(im,w-left,h*.23,w*.27,1)
+   laurel(im,left,h*.115,w*.27,-1);laurel(im,w-left,h*.115,w*.27,1)
   else:centered(im,title,round(h*.045),w*(.065 if tablet else .078))
   path=(OLD/source) if source=='newsfeed.png' else NATIVE/source
   if i==4:
