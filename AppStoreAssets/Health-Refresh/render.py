@@ -62,8 +62,9 @@ for folder,w,h in [('iphone-medium-1206x2622',1206,2622),('ipad-2064x2752',2064,
   if i==0:
    centered(im,title,round(h*.045),w*(.064 if tablet else .069))
    text_width=font(w*(.064 if tablet else .069)).getlength("Goal Tracking")
-   left=(w-text_width)/2+w*.045
-   laurel(im,left,h*.115,w*.27,-1);laurel(im,w-left,h*.115,w*.27,1)
+   left=(w-text_width)/2+w*(.02 if tablet else .045)
+   wreath_size=w*(.19 if tablet else .27)
+   laurel(im,left,h*.115,wreath_size,-1);laurel(im,w-left,h*.115,wreath_size,1)
   else:centered(im,title,round(h*.045),w*(.065 if tablet else .078))
   path=(OLD/source) if source=='newsfeed.png' else NATIVE/source
   if i==4:
