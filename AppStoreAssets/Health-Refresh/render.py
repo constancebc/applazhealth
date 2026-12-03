@@ -83,7 +83,7 @@ for folder,w,h in [('iphone-medium-1206x2622',1206,2622),('ipad-2064x2752',2064,
   else:
    sw=round(w*(.44 if tablet else .75));device=phone(path,sw)
    y=h-device.height-round(h*.03)
-   if i==0:y+=round(h*.18)
+   if i==0:y+=round(h*.04)
    place(im,device,(w-device.width)//2,y)
   file=dest/(name+'.png');im.convert('RGB').save(file)
   with Image.open(file) as check:assert check.size==(w,h) and check.mode=='RGB'
