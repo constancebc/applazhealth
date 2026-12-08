@@ -52,7 +52,7 @@ def wrapped(text,f,width):
   if f.getlength(trial)>width and line:lines.append(line);line=word
   else:line=trial
  return '\n'.join(lines+[line])
-SLIDES=[('01-goal-tracking','#1\nGoal Tracking\nApp','notebooks.png'),('02-daily-habits','Build Daily\nHabits','checklist.png'),('03-ask-notebooks','Chat With\nNotes','note-chat.png'),('04-insights','Track\nProgress','insights.png'),('05-what-people-say','What People\nAre Saying','checklist.png')]
+SLIDES=[('01-goal-tracking','Small Steps.\nBig Goals.','notebooks.png'),('02-daily-habits','Build Daily\nHabits','checklist.png'),('03-ask-notebooks','Chat With\nNotes','note-chat.png'),('04-insights','Track\nProgress','insights.png'),('05-what-people-say','What People\nAre Saying','checklist.png')]
 records=[]
 for folder,w,h in [('iphone-medium-1206x2622',1206,2622),('ipad-2064x2752',2064,2752)]:
  dest=OUT/folder;dest.mkdir(parents=True,exist_ok=True)
@@ -60,11 +60,11 @@ for folder,w,h in [('iphone-medium-1206x2622',1206,2622),('ipad-2064x2752',2064,
  for i,(name,title,source) in enumerate(SLIDES):
   im=background(w,h); tablet=w>1500
   if i==0:
-   centered(im,title,round(h*.045),w*(.064 if tablet else .069))
-   text_width=font(w*(.064 if tablet else .069)).getlength("Goal Tracking")
-   left=(w-text_width)/2+w*(.02 if tablet else .045)
+   centered(im,title,round(h*.075),w*(.064 if tablet else .069))
+   text_width=max(font(w*(.064 if tablet else .069)).getlength(line) for line in title.splitlines())
+   left=(w-text_width)/2+w*(.005 if tablet else .03)
    wreath_size=w*(.19 if tablet else .27)
-   laurel(im,left,h*.115,wreath_size,-1);laurel(im,w-left,h*.115,wreath_size,1)
+   laurel(im,left,h*.13,wreath_size,-1);laurel(im,w-left,h*.13,wreath_size,1)
   else:centered(im,title,round(h*.045),w*(.065 if tablet else .078))
   path=(OLD/source) if source=='newsfeed.png' else NATIVE/source
   if i==4:
@@ -89,7 +89,7 @@ for folder,w,h in [('iphone-medium-1206x2622',1206,2622),('ipad-2064x2752',2064,
   else:
    sw=round(w*(.44 if tablet else .75));device=phone(path,sw)
    y=h-device.height-round(h*.03)
-   if i==0:y+=round(h*.04)
+   if i==0:y+=round(h*.07)
    place(im,device,(w-device.width)//2,y)
   file=dest/(name+'.png');im.convert('RGB').save(file)
   with Image.open(file) as check:assert check.size==(w,h) and check.mode=='RGB'

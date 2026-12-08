@@ -302,9 +302,7 @@ class NoteCategoryListVC: UIViewController, UITableViewDelegate, UITableViewData
     }
     
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
-        // 74.0 : 54.0
-        return IS_IPAD ? 320 : 85
-        //return IS_IPAD ? 280 : 250.0
+        return 71 // 56-point card with 15 points between notebooks.
     }
     
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
@@ -317,6 +315,7 @@ class NoteCategoryListVC: UIViewController, UITableViewDelegate, UITableViewData
         
         let note = self.notes[indexPath.row]
         cell.lblNoteCategoryTitle.text = note.categoryName
+        cell.lblNoteCategoryTitle.font = ApplazAppearance.font(17)
         
         cell.btnDelete.tag = indexPath.row
         cell.btnUpdate.tag = indexPath.row
@@ -366,8 +365,7 @@ class NoteCategoryListVC: UIViewController, UITableViewDelegate, UITableViewData
             cell.btnShare.setImage(globeIcon, for: .normal)
             cell.btnShare.tintColor = ApplazAppearance.accent
         }
-        cell.backGroundView.layer.cornerRadius = 12
-        cell.backGroundView.clipsToBounds = true
+        styleNotebookCard(cell.backGroundView)
        // self.updateTableViewColor(cell: cell)
        // self.updateTableViewFont(cell: cell)
         
@@ -462,10 +460,26 @@ class NoteCategoryListVC: UIViewController, UITableViewDelegate, UITableViewData
         wellnessSubscription = WellnessStore.shared.$document.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.refreshPrivateNotebooks() }
         refreshPrivateNotebooks()
     }
+    private func styleNotebookText(_ configuration: inout UIButton.Configuration) {
+        configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
+            var attributes = incoming; attributes.font = ApplazAppearance.font(17); return attributes
+        }
+        configuration.subtitleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
+            var attributes = incoming; attributes.font = ApplazAppearance.font(13); return attributes
+        }
+    }
+    private func styleNotebookCard(_ card: UIView) {
+        card.backgroundColor = ApplazAppearance.surface
+        card.layer.cornerRadius = 12
+        card.layer.cornerCurve = .continuous
+        card.layer.borderWidth = 1
+        card.layer.borderColor = ApplazAppearance.outline.cgColor
+        card.clipsToBounds = true
+    }
     private func refreshPrivateNotebooks() {
         let notebooks = WellnessStore.shared.notebooks
-        let header = UIView(frame: CGRect(x: 0, y: 0, width: view.bounds.width, height: CGFloat((notebooks.count + CollaborationStore.shared.sharedWithMe.count) * 64 + 62)))
-        let stack = UIStackView(); stack.axis = .vertical; stack.spacing = 8
+        let header = UIView(frame: CGRect(x: 0, y: 0, width: view.bounds.width, height: CGFloat((notebooks.count + CollaborationStore.shared.sharedWithMe.count) * 71 + 62)))
+        let stack = UIStackView(); stack.axis = .vertical; stack.spacing = 15
         stack.frame = header.bounds.insetBy(dx: 16, dy: 6); stack.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         let explore = UIButton(type: .system)
         explore.setTitle("Goals, meals & insights  ✧", for: .normal)
@@ -486,6 +500,7 @@ class NoteCategoryListVC: UIViewController, UITableViewDelegate, UITableViewData
             config.background.cornerRadius = 14
             config.background.strokeColor = ApplazAppearance.outline
             config.background.strokeWidth = 0
+            styleNotebookText(&config)
             button.configuration = config
             button.contentHorizontalAlignment = .leading
             button.addAction(UIAction { [weak self] _ in guard let self else { return }; if let shared = CollaborationStore.shared.match(kind: "health", sourceID: notebook.id) { CollaborationPresentation.open(shared.id, from: self) } else { WellnessPresentation.notebook(notebook.id, from: self) } }, for: .touchUpInside)
@@ -520,16 +535,18 @@ class NoteCategoryListVC: UIViewController, UITableViewDelegate, UITableViewData
             visibility.widthAnchor.constraint(equalToConstant: 42).isActive = true
             visibility.isEnabled = notebook.id != "start-here-v1"
             visibility.addAction(UIAction { [weak self] _ in self?.changeWellnessVisibility(notebook.id) }, for: .touchUpInside)
-            let content = UIStackView(arrangedSubviews: [visibility, button]); content.spacing = 0
-            content.backgroundColor = ApplazAppearance.surface; content.layer.cornerRadius = 14; content.layer.borderWidth = 1; content.layer.borderColor = ApplazAppearance.outline.cgColor
-            let row = UIStackView(arrangedSubviews: [content, invite, more]); row.spacing = 2
+            let row = UIStackView(arrangedSubviews: [visibility, button, invite, more]); row.spacing = 2
+            row.isLayoutMarginsRelativeArrangement = true
+            row.layoutMargins = UIEdgeInsets(top: 0, left: 4, bottom: 0, right: 4)
+            styleNotebookCard(row)
             row.heightAnchor.constraint(equalToConstant: 56).isActive = true
             stack.addArrangedSubview(row)
         }
         header.addSubview(stack)
         for shared in CollaborationStore.shared.sharedWithMe {
             let button = UIButton(type: .system)
-            var config = UIButton.Configuration.plain(); config.title = shared.name; config.subtitle = "Shared with you"; config.image = UIImage(systemName: "person.2"); config.imagePadding = 12; config.baseForegroundColor = .black; config.background.backgroundColor = ApplazAppearance.surface; config.background.cornerRadius = 14
+            var config = UIButton.Configuration.plain(); config.title = shared.name; config.subtitle = "Shared with you"; config.image = UIImage(systemName: "person.2"); config.imagePadding = 12; config.baseForegroundColor = .black; config.background.backgroundColor = ApplazAppearance.surface; config.background.cornerRadius = 12; config.background.strokeColor = ApplazAppearance.outline; config.background.strokeWidth = 1
+            styleNotebookText(&config)
             button.configuration = config; button.contentHorizontalAlignment = .leading
             button.addAction(UIAction { [weak self] _ in guard let self else { return }; CollaborationPresentation.open(shared.id, from: self) }, for: .touchUpInside)
             button.heightAnchor.constraint(equalToConstant: 56).isActive = true; stack.addArrangedSubview(button)

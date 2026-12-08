@@ -29,6 +29,14 @@ class NoteCategoryTBLViewCell: UITableViewCell {
         super.awakeFromNib()
         
         self.selectionStyle = .none
+        // Match the full-width template notebook cards in the table header.
+        for constraint in contentView.constraints {
+            if (constraint.firstItem as? UIView) === backGroundView && constraint.firstAttribute == .leading {
+                constraint.constant = 16
+            } else if (constraint.secondItem as? UIView) === backGroundView && constraint.firstAttribute == .trailing {
+                constraint.constant = 16
+            }
+        }
         backGroundView.layer.cornerRadius = 16
         backGroundView.layer.cornerCurve = .continuous
         backGroundView.layer.borderWidth = 1

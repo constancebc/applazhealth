@@ -6,7 +6,7 @@ Exactly five iPad PNGs: ipad-2064x2752
 Combined download: ../Applaz-Health-App-Store-Screenshots.zip
 Overview images are previews and are not upload files.
 
-All ten images are opaque RGB PNGs. Every panel uses the requested black iPhone frame. The iPad-size artwork uses the same phone presentation, on a 2064 × 2752 canvas. The first panel uses the requested “#1 Goal Tracking App” heading. The fifth includes the supplied five-star review by iphoneuser323 and a diagonal phone.
+All ten images are opaque RGB PNGs. Every panel uses the requested black iPhone frame. The iPad-size artwork uses the same phone presentation, on a 2064 × 2752 canvas. The first panel uses the requested “Small Steps. Big Goals.” heading. The fifth includes the supplied five-star review by iphoneuser323 and a diagonal phone.
 
 These are native app screenshots with fictional local sample data. The source captures are retained in DesignPreviews/dec3-fixes. The app icon is unchanged.
 
